@@ -12,6 +12,9 @@ fonts/*.ttf
 fonts/*.otf
 fonts/*.part
 
+# AI programs installed by the studio (Claude Code, Higgsfield)
+.tools/
+
 # Your projects stay on your computer
 projects/*
 !projects/.gitkeep

@@ -61,7 +61,8 @@ def _scene_file(target: str) -> Path:
 def _film(args):
     from mimo.film import Film
 
-    film = Film(_scene_file(args.scene), theme=getattr(args, "theme", None))
+    painter = "none" if args.command == "part" else "free"  # the parts share the pictures made before them
+    film = Film(_scene_file(args.scene), theme=getattr(args, "theme", None), painter=painter)
     for warning in film.warnings:
         print(warning, file=sys.stderr)
     return film
@@ -370,6 +371,19 @@ def cmd_mcp(args):
     mcp_server.serve()
 
 
+def cmd_part(args):
+    """One stretch of a video, for the parallel renderer; prints how many frames are done."""
+    from mimo import encode
+
+    film = _film(args)
+
+    def progress(done, total):
+        if done % 10 == 0 or done == total:
+            print(done, flush=True)
+
+    encode.render(args.output, args.first, args.last, film.frame, film.theme.bg_color, progress)
+
+
 def cmd_studio(args):
     from mimo import web
 
@@ -395,11 +409,17 @@ def _parser() -> argparse.ArgumentParser:
     def scene_arg(p, theme=True):
         p.add_argument("scene", help="scene.json, its folder, or a project name in projects/")
         if theme:
-            p.add_argument("--theme", help="render with another theme (chalk, ink, pop, cave)")
+            p.add_argument("--theme", help="render with another theme (chalk, ink, pop, cave, cinema)")
 
     p = add("render", cmd_render, "render the final MP4")
     scene_arg(p)
     p.add_argument("-q", "--quiet", action="store_true", help="no progress bar")
+
+    p = add("part", cmd_part, "draw some frames of a video (used by render)")
+    scene_arg(p)
+    p.add_argument("first", type=int)
+    p.add_argument("last", type=int)
+    p.add_argument("output")
 
     p = add("frame", cmd_frame, "save one frame as PNG")
     scene_arg(p)
@@ -418,7 +438,7 @@ def _parser() -> argparse.ArgumentParser:
     p = add("new", cmd_new, "create a new project from a template")
     p.add_argument("name", help="folder name inside projects/")
     p.add_argument("--language", default=None, help="language code (en, fr, es ...)")
-    p.add_argument("--theme", default="pop", help="chalk, ink, pop or cave (default pop)")
+    p.add_argument("--theme", default="pop", help="chalk, ink, pop, cave or cinema (default pop)")
 
     p = add("upgrade", cmd_upgrade, "rewrite an older French-key scene file with English keys")
     scene_arg(p, theme=False)

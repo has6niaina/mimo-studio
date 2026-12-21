@@ -15,6 +15,7 @@ See ``docs/characters.md`` for the file format.
 
 from __future__ import annotations
 
+import copy
 import difflib
 import json
 from pathlib import Path
@@ -379,3 +380,27 @@ def sheet(character: Character, theme, out, emotes=("idea", "!", "?", "heart", "
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     board.save(out, quality=90)
     return out
+
+
+def portrait(character: Character, size: int = 320):
+    """A square picture of a character, cheerful, on a plain background."""
+    from PIL import Image
+
+    from mimo import encode, languages, themes
+    from mimo.scene import Scene
+    from mimo.timing import Clock
+
+    k = character.size
+    camera = {"center": [540, 1250 - 150 * k * 1.78], "zoom": (1.5 if k <= 1 else 1.2) / k}
+    spec = {"start": 0, "decor": "studio", "camera": camera,
+            "actors": {"a": {"character": character.name, "x": 540, "pose": "hello", "idle": False}}}  # fmt: skip
+    scene = Scene(
+        spec, Clock([], 2.0), 0, 0.0, themes.get("pop"), languages.get("en"), cast={character.name: character}
+    )
+    img = encode.new_canvas((232, 236, 244))
+    scene.theme = copy.copy(scene.theme)  # themes are shared: change a copy
+    scene.theme.ground = lambda *args: None
+    scene.draw(img, 0.5)
+    side = 640 * encode.SS
+    left, top = (img.width - side) // 2, (img.height - side) // 2
+    return img.crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS)

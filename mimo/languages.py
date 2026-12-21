@@ -21,6 +21,10 @@ class Language:
     decimal_comma: bool = False
     currency: str = "$"
 
+    def storyteller(self, female: bool = False) -> str:
+        """The most natural free voice for telling a story."""
+        return STORYTELLERS.get(self.code, (self.male, self.female))[female]
+
 
 def _words(text: str) -> frozenset:
     return frozenset(text.split())
@@ -52,6 +56,13 @@ _IT = _words(
     "il lo la i gli le un uno una di del della dei delle a al alla in nel nella e o che per con senza tu tuo "
     "tua suo sua si ti mi non molto più piu è"
 )
+
+# Newer voices, more expressive than the defaults (male, female).
+STORYTELLERS = {
+    "en": ("en-US-AndrewMultilingualNeural", "en-US-AvaMultilingualNeural"),
+    "fr": ("fr-FR-RemyMultilingualNeural", "fr-FR-VivienneMultilingualNeural"),
+    "de": ("de-DE-FlorianMultilingualNeural", "de-DE-SeraphinaMultilingualNeural"),
+}
 
 LANGUAGES = {
     lang.code: lang

@@ -539,20 +539,26 @@ class Scene:
         for i, name in enumerate(self.objects):
             if name not in front:
                 self.draw_object(pen, img, name, objects[name], t, i)
+        layer = theme.layer()
+        actor_pen = pen if layer is None else Pen(layer, boil_seed=pen.boil, cam=pen.cam)
+        theme.behind(img, [st for st in actors.values() if st["visible"]], self.camera(t))
         for i, (name, st) in enumerate(actors.items()):
             if st["visible"]:
                 if self.look_of(name).get("shadow"):
                     x = st["x"] + st["dx"]
                     cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow_color)
                 figure.draw(
-                    pen, st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
+                    actor_pen, st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
                     width=6 * st["S"] / 150 * theme.fig_width, color=theme.fig_color, seed=50 + i * 20,
                     fill_head=theme.head_fill, look=self.look_of(name),
                 )  # fmt: skip
+        if layer is not None:
+            theme.outline(img, layer)
         for i, name in enumerate(self.objects):
             if name in front:
                 self.draw_object(pen, img, name, objects[name], t, i)
         self._draw_effects(pen, img, t, actors, joints)
+        theme.finish(img, t)
 
     def _draw_effects(self, pen, img, t, actors, joints):
         palette, ink = self.theme.stroke, self.theme.stroke["ink"]

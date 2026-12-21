@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from mimo import captions, characters, encode, fonts, languages, schema, themes, voice
+from mimo import backdrops, captions, characters, encode, fonts, languages, music, schema, themes, voice
 from mimo.easing import ease
 from mimo.paths import config
 from mimo.scene import Scene
@@ -29,8 +29,21 @@ def load_spec(path) -> dict:
     return schema.normalize(raw)
 
 
+def narration(folder, text: str, voice_name: str, rate: str = "+0%") -> tuple[list[dict], float]:
+    """Word timings and length of the voice, synthesised once and cached in ``audio/``."""
+    audio = Path(folder) / "audio"
+    key = json.dumps([text, voice_name, rate], ensure_ascii=False)
+    key_file, wav = audio / "key.json", audio / "voice.wav"
+    if key_file.exists() and key_file.read_text(encoding="utf-8") == key and wav.exists():
+        return json.loads((audio / "words.json").read_text(encoding="utf-8")), voice.duration_of(wav)
+    key_file.unlink(missing_ok=True)
+    result = voice.synth(text, audio, voice=voice_name, rate=rate)
+    key_file.write_text(key, encoding="utf-8")
+    return result["words"], result["duration"]
+
+
 class Film:
-    def __init__(self, spec_path, theme: str | None = None):
+    def __init__(self, spec_path, theme: str | None = None, painter: str = "free"):
         self.path = Path(spec_path).resolve()
         self.dir = self.path.parent
         self.spec = load_spec(self.path)
@@ -48,7 +61,7 @@ class Film:
 
         self.spec = characters.with_default(self.spec)
 
-        self.words, spoken = self._narration()
+        self.words, spoken = narration(self.dir, self.spec["text"], self.voice, self.spec.get("rate", "+0%"))
         self.duration = round(spoken + self.spec.get("end_silence", 0.4), 2)
         try:
             self.cast = characters.cast_of(self.spec, self.dir)
@@ -61,6 +74,9 @@ class Film:
             i = int(t * encode.FPS)
             return levels[i] if 0 <= i < len(levels) else 0.0
 
+        pictures = {}
+        if self.theme.name == "cinema":
+            pictures = {d: backdrops.paint(d, self.dir, painter) for d in backdrops.wanted(self.spec)}
         self.scenes, previous = [], 0.0
         for i, scene_spec in enumerate(self.spec["scenes"]):
             # Each scene start is searched after the previous one, so repeated words resolve in order.
@@ -69,6 +85,9 @@ class Film:
                 scene_spec, clock, i, after, self.theme, self.language, speaker=self.spec.get("speaker"),
                 speech=speech, cast=self.cast,
             )  # fmt: skip
+            picture = pictures.get(scene_spec.get("backdrop"))
+            if picture:
+                scene.theme = scene.theme.with_picture(picture)
             self.scenes.append(scene)
             previous = scene.start
 
@@ -84,19 +103,6 @@ class Film:
             if caps["enabled"]
             else []
         )
-
-    def _narration(self):
-        """Word timings and length of the voice, synthesised once and cached in ``audio/``."""
-        audio = self.dir / "audio"
-        rate = self.spec.get("rate", "+0%")
-        key = json.dumps([self.spec["text"], self.voice, rate], ensure_ascii=False)
-        key_file, wav = audio / "key.json", audio / "voice.wav"
-        if key_file.exists() and key_file.read_text(encoding="utf-8") == key and wav.exists():
-            words = json.loads((audio / "words.json").read_text(encoding="utf-8"))
-            return words, voice.duration_of(wav)
-        result = voice.synth(self.spec["text"], audio, voice=self.voice, rate=rate)
-        key_file.write_text(key, encoding="utf-8")
-        return result["words"], result["duration"]
 
     # ------------------------------------------------------------------ frames
 
@@ -116,7 +122,7 @@ class Film:
 
     @staticmethod
     def _paint(scene, img, t: float):
-        background = scene.theme.background()
+        background = scene.theme.background_at(t - scene.start)
         if background is not None:
             img.paste(background)
         scene.draw(img, t)
@@ -171,13 +177,24 @@ class Film:
                 bar = "#" * int(30 * done / total)
                 print(f"\r  drawing [{bar:<30}] {done}/{total} frames", end="", file=sys.stderr, flush=True)
 
-        encode.render(picture, self.duration, self.frame, self.theme.bg_color, progress)
+        frames = int(round(self.duration * encode.FPS))
+        workers = encode.worker_count(frames)
+        if workers > 1:
+            encode.render_parts(picture, self.path, self.theme.name, frames, workers, progress)
+        else:
+            encode.render(picture, 0, frames, self.frame, self.theme.bg_color, progress)
         if not quiet:
             print(file=sys.stderr)
-        music = self.spec.get("music")
+        tune = None
+        if self.spec.get("music"):
+            wish = self.spec["music"]
+            file = self.dir / wish["file"] if wish.get("file") else self.dir / "audio" / f"music-{wish['mood']}.wav"
+            if not wish.get("file"):
+                music.write(wish["mood"], self.duration, file)
+            tune = (file, wish.get("volume", 0.12 if wish.get("file") else 0.3))
         encode.mix_and_mux(
             picture, self.dir / "audio" / "voice.wav", self.all_sfx(), out, self.duration,
-            music=(self.dir / music["file"], music.get("volume", 0.12)) if music else None, project_dir=self.dir,
+            music=tune, project_dir=self.dir,
         )  # fmt: skip
         picture.unlink(missing_ok=True)
         return out

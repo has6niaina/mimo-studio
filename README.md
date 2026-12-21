@@ -6,9 +6,12 @@ You write a short script and a `scene.json` that says what happens on which word
 the text with a free neural voice, adds word-by-word captions and sound effects, and writes a vertical MP4
 (1080 × 1920, 30 fps, loudness ready for phones). No account, no subscription, no upload.
 
-![The same scene in the four themes](docs/images/themes.jpg)
+![The same scene in four of the themes](docs/images/themes.jpg)
 
-- **4 themes**: `chalk` (black board), `ink` (minimal paper), `pop` (flat colour, 7 decors), `cave` (prehistoric).
+- **Just chat**: `mimo studio` opens a chat in your browser. Pick your characters, tell your idea, get the video, ask
+  for changes. Use your own Claude plan, Gemini, a local AI, or a free one without an account.
+- **5 themes**: `cinema` (painted sets, light and fog), `pop` (flat colour, 7 decors), `chalk` (black board), `ink`
+  (minimal paper), `cave` (prehistoric).
 - **25+ languages with default voices**, and every one of the 300+ Edge TTS voices: English, Spanish, French,
   Portuguese, German, Arabic, Hindi, Chinese, Japanese, Russian ... Captions follow each language's rules,
   including right-to-left scripts.
@@ -76,7 +79,19 @@ For Arabic, Hebrew, Hindi, Bengali or Thai captions, also install FriBiDi: see [
 
 ## Make your first video
 
-Activate the environment once per terminal:
+The easy way is the chat:
+
+```bash
+.venv/bin/mimo studio            # Windows: .venv\Scripts\mimo studio
+```
+
+![The chat studio](docs/images/chat.jpg)
+
+Choose the characters, write "a funny story about a doctor who is afraid of blood", and the video comes back in the
+conversation. How to connect an AI, what is free and what leaves your computer:
+**[docs/chat-studio.md](docs/chat-studio.md)**.
+
+The rest of this page is for the command line. Activate the environment once per terminal:
 
 ```bash
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -162,8 +177,7 @@ renders it. Every assistant gets the same guide, generated from the code, and th
   read [SKILL.md](SKILL.md), [AGENTS.md](AGENTS.md) or [GEMINI.md](GEMINI.md).
 - **Apps with MCP** (Claude Desktop, Gemini CLI, Cursor, VS Code, LM Studio ...): `mimo mcp --config <app>` prints
   the configuration. The assistant can then save, check, preview and render by itself.
-- **Any chat assistant** (ChatGPT, Gemini, Claude, Mistral, DeepSeek ...): `mimo studio` opens a page in your
-  browser. It writes the prompt for you, takes the assistant's answer, shows its mistakes with a ready-made fix
+- **Any chat assistant** (ChatGPT, Gemini, Claude, Mistral, DeepSeek ...): *Expert mode* in `mimo studio`. It writes the prompt for you, takes the assistant's answer, shows its mistakes with a ready-made fix
   request, previews and renders.
 
 ![Mimo Studio in the browser](docs/images/studio.jpg)
@@ -185,7 +199,7 @@ Step by step: **[docs/ai-assistants.md](docs/ai-assistants.md)**.
 | `mimo characters` | the characters you can use |
 | `mimo character new\|sheet\|check <name>` | create a character, picture it in every move, check it |
 | `mimo fonts [install arabic]` | fonts per script |
-| `mimo studio` | Mimo Studio in your browser, for ChatGPT, Gemini and other chat assistants |
+| `mimo studio` | the chat studio in your browser |
 | `mimo prompt "<topic>" [--language fr] [--copy]` | a prompt for any chat assistant |
 | `mimo import [file] [--clipboard]` | saves the assistant's answer as a project and lists its mistakes |
 | `mimo mcp [--config <app>]` | the MCP server for AI apps, or its configuration |

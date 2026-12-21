@@ -3,7 +3,8 @@
 * ``chalk``: white chalk lines on a black board, spoken word highlighted in yellow;
 * ``ink``: minimal black ink on white paper with a red accent and a big expressive head;
 * ``pop``: flat colour illustration with seven scene decors (the default);
-* ``cave``: prehistoric cave with a campfire and a caveman.
+* ``cave``: prehistoric cave with a campfire and a caveman;
+* ``cinema``: painted, film-like sets with light, fog and grain (in :mod:`mimo.cinema`).
 
 The background is static and drawn in screen space. The ground and decor are drawn in world
 space, so they follow the camera.
@@ -58,6 +59,27 @@ class Theme:
     def background(self):
         """Full-frame background image at supersampled size, or None for a plain colour."""
         return None
+
+    def background_at(self, age: float):
+        """The background ``age`` seconds after the scene started."""
+        return self.background()
+
+    def with_picture(self, path):
+        """This theme in front of a picture. Only ``cinema`` uses one."""
+        return self
+
+    def behind(self, img, actors, camera):
+        """Drawn just before the actors."""
+
+    def layer(self):
+        """A separate canvas for the actors, given to :meth:`outline` afterwards; None draws them directly."""
+        return None
+
+    def outline(self, img, layer):
+        """Put the actors' canvas on the picture."""
+
+    def finish(self, img, t: float):
+        """Drawn over the finished scene, under the captions."""
 
     def variant(self, decor):
         """This theme adjusted for a scene decor. Only ``pop`` has decors; other themes ignore them,
@@ -632,7 +654,7 @@ class Cave(Theme):
             pen.poly_fill(flame, col)
 
 
-THEMES = {"chalk": Theme(), "ink": Ink(), "pop": Pop(), "cave": Cave()}
+THEMES = {"chalk": Theme(), "ink": Ink(), "pop": Pop(), "cave": Cave()}  # plus "cinema", see mimo/cinema.py
 
 # Short codes used by earlier versions of Mimo Studio.
 ALIASES = {"a1": "chalk", "b1": "ink", "a2": "pop", "a3": "cave"}
@@ -665,3 +687,6 @@ def get(name):
         hint = f" Did you mean {close[0]!r}?" if close else ""
         raise SystemExit(f"Unknown theme {name!r}.{hint} Themes: {', '.join(THEMES)}")
     return THEMES[key]
+
+
+from mimo import cinema  # noqa: E402, F401 - registers the "cinema" theme

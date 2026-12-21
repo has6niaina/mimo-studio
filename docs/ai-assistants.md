@@ -65,11 +65,14 @@ studio below with it.
 
 ## 3. Any chat assistant, in your browser
 
+The simplest way is the [chat studio](chat-studio.md), where the AI is built in. This section is for assistants that
+it cannot reach, such as ChatGPT without an API key.
+
 ```bash
 mimo studio
 ```
 
-This opens Mimo Studio at `http://127.0.0.1:8765`. It runs only on your computer and nothing is sent anywhere
+Open **Expert mode**, or `http://127.0.0.1:8765/advanced`. It runs only on your computer and nothing is sent anywhere
 (except the text, to make the voice).
 
 1. **Describe your video**: the topic or your own script, the language, the theme, the length and the characters.

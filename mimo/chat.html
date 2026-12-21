@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimo Studio</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --side: #efece4; --panel: #ffffff; --ink: #1f2430; --dim: #666b7a; --line: #e0dbcf;
+    --accent: #e4532f; --accent-ink: #ffffff; --soft: #fbe6df; --ok: #1b8a57; --err: #c23b32;
+    --shadow: 0 10px 34px rgba(40, 34, 20, .13);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171c; --side: #111317; --panel: #1f2229; --ink: #eef0f4; --dim: #9ba1af; --line: #2f333d;
+      --accent: #ff7a59; --accent-ink: #1c0f0a; --soft: #3a251f; --ok: #45c88a; --err: #ff8178;
+      --shadow: 0 10px 34px rgba(0, 0, 0, .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); display: grid; grid-template-columns: 264px minmax(0, 1fr);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  a { color: var(--accent); }
+
+  /* sidebar */
+  aside { background: var(--side); display: flex; flex-direction: column; padding: 16px 12px; min-height: 0; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; padding: 2px 8px 14px; }
+  .logo span { color: var(--accent); }
+  .new {
+    border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 650;
+    padding: 11px 14px; text-align: left;
+  }
+  .chats { flex: 1; overflow-y: auto; margin: 14px 0; display: flex; flex-direction: column; gap: 2px; }
+  .chat { display: flex; align-items: center; border-radius: 10px; }
+  .chat:hover, .chat.on { background: var(--panel); }
+  .chat .open {
+    flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 9px 10px; font-size: 14.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat .del { border: 0; background: none; color: var(--dim); padding: 6px 10px; opacity: 0; }
+  .chat:hover .del, .chat .del:focus-visible { opacity: 1; }
+  .side-foot { font-size: 13.5px; color: var(--dim); display: flex; justify-content: space-between; padding: 0 8px; gap: 8px; }
+  .side-foot a { color: var(--dim); }
+  .link { border: 0; background: none; padding: 0; color: var(--dim); text-decoration: underline; }
+
+  /* conversation */
+  main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 12px 20px; }
+  .brain {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-size: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
+  .dot.off { background: var(--dim); }
+  .scroll { flex: 1; overflow-y: auto; padding: 0 20px; }
+  .talk { max-width: 760px; margin: 0 auto; padding: 8px 0 28px; display: flex; flex-direction: column; gap: 20px; }
+  .me {
+    align-self: flex-end; background: var(--soft); border-radius: 18px 18px 4px 18px; padding: 10px 16px;
+    max-width: 82%; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .it { max-width: 100%; overflow-wrap: anywhere; }
+  .it p { margin: 0 0 10px; white-space: pre-wrap; }
+  .err { color: var(--err); }
+  .note { color: var(--dim); font-size: 14px; }
+  .options, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 8px 15px; font-size: 15px;
+    text-decoration: none; color: var(--ink);
+  }
+  .pill:hover { border-color: var(--accent); }
+  .pill.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  video {
+    display: block; width: min(300px, 72vw); aspect-ratio: 9 / 16; border-radius: 18px; background: #000;
+    box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+
+  /* work in progress */
+  .work { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; max-width: 460px; }
+  .work ol { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 7px; }
+  .work li { color: var(--dim); display: flex; gap: 10px; align-items: baseline; }
+  .work li.now { color: var(--ink); font-weight: 600; }
+  .work li .mark { width: 16px; flex: none; text-align: center; }
+  .work li.done .mark { color: var(--ok); }
+  .bar { height: 6px; background: var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  @media (prefers-reduced-motion: no-preference) {
+    li.now .mark { animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+  }
+
+  /* first screen */
+  .hello { padding-top: 1vh; }
+  .hello h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.12; letter-spacing: -.03em; margin: 0 0 8px; text-wrap: balance; }
+  .hello .lead { color: var(--dim); margin: 0 0 26px; font-size: 17px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-bottom: 26px; }
+  .who { border: 2px solid transparent; border-radius: 16px; background: var(--panel); padding: 0 0 8px; overflow: hidden; position: relative; }
+  .who img { width: 100%; aspect-ratio: 1; display: block; }
+  .who span { display: block; padding-top: 7px; font-size: 14.5px; text-transform: capitalize; }
+  .who:hover { border-color: var(--line); }
+  .who[aria-pressed="true"] { border-color: var(--accent); }
+  .who[aria-pressed="true"]::after {
+    content: "✓"; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 22px; font-weight: 700;
+  }
+
+  /* composer */
+  .compose { padding: 0 20px 18px; }
+  .box {
+    max-width: 760px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+    padding: 12px 12px 10px; box-shadow: var(--shadow); position: relative;
+  }
+  .box:focus-within { border-color: var(--accent); }
+  textarea {
+    width: 100%; border: 0; background: none; color: inherit; font: inherit; resize: none; padding: 4px 8px 8px;
+    max-height: 200px; min-height: 34px; display: block;
+  }
+  textarea:focus-visible { outline: none; }
+  textarea::placeholder { color: var(--dim); }
+  .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool {
+    border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 12px; font-size: 14px;
+    display: flex; align-items: center; gap: 6px; text-transform: none;
+  }
+  .tool:hover, .tool[aria-expanded="true"] { border-color: var(--accent); }
+  .tool img { width: 22px; height: 22px; border-radius: 50%; margin-left: -8px; }
+  .tool img:first-child { margin-left: -4px; }
+  .send {
+    margin-left: auto; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+    padding: 8px 18px; font-weight: 650;
+  }
+  .send:disabled { opacity: .45; cursor: default; }
+  .pop {
+    position: absolute; left: 0; bottom: calc(100% + 8px); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 14px; z-index: 5; width: min(560px, 100%);
+  }
+  .pop .cast { margin: 0; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); max-height: 46vh; overflow-y: auto; }
+  .choice { display: block; width: 100%; border: 0; background: none; text-align: left; border-radius: 10px; padding: 9px 12px; }
+  .choice small { display: block; color: var(--dim); }
+  .choice:hover { background: var(--bg); }
+  .choice[aria-pressed="true"] { background: var(--soft); }
+
+  /* connections */
+  dialog {
+    border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); padding: 22px;
+    width: min(620px, calc(100vw - 32px)); max-height: 86vh; box-shadow: var(--shadow);
+  }
+  dialog::backdrop { background: rgba(10, 12, 18, .5); }
+  dialog h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .ai { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 10px; }
+  .ai.on { border-color: var(--accent); }
+  .ai header { display: flex; align-items: center; gap: 10px; }
+  .ai header strong { flex: 1; }
+  .ai p { margin: 4px 0 10px; color: var(--dim); font-size: 14.5px; }
+  .ai input {
+    font: inherit; background: var(--bg); color: inherit; border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 11px; flex: 1; min-width: 180px;
+  }
+  .burger { display: none; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: minmax(0, 1fr); }
+    aside { position: fixed; inset: 0 25% 0 0; z-index: 10; transform: translateX(-102%); transition: transform .2s; }
+    aside.open { transform: none; box-shadow: var(--shadow); }
+    .burger { display: block; margin-right: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 6px 12px; }
+    .scroll, .compose { padding-left: 14px; padding-right: 14px; }
+  }
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="logo">Mimo <span>Studio</span></div>
+  <button class="new" id="new"></button>
+  <nav class="chats" id="chats"></nav>
+  <div class="side-foot"><a href="/advanced" id="advanced"></a><button class="link" id="lang"></button><span>v{{version}}</span></div>
+</aside>
+<main>
+  <div class="topbar">
+    <button class="burger" id="burger">☰</button>
+    <button class="brain" id="brain"><i class="dot off" id="dot"></i><span id="brain-name"></span></button>
+  </div>
+  <div class="scroll" id="scroll"><div class="talk" id="talk" aria-live="polite"></div></div>
+  <div class="compose">
+    <form class="box" id="form">
+      <div class="pop" id="pop" hidden></div>
+      <textarea id="text" rows="1"></textarea>
+      <div class="tools">
+        <button type="button" class="tool" id="t-cast" aria-expanded="false"></button>
+        <button type="button" class="tool" id="t-look" aria-expanded="false"></button>
+        <button type="button" class="tool" id="t-time" aria-expanded="false"></button>
+        <button type="button" class="tool" id="t-voice" aria-expanded="false"></button>
+        <button class="send" id="send"></button>
+      </div>
+    </form>
+  </div>
+</main>
+<dialog id="dialog"></dialog>
+<script>
+"use strict";
+const WORDS = {
+  en: {
+    new: "New video", advanced: "Expert mode", other: "Français",
+    hello: "What video shall we make?", lead: "Pick who plays in it, tell the idea, and the video comes out here.",
+    who: "Characters", whoHelp: "Up to 4. Leave empty and the AI chooses.", ideas: "Or start from an idea",
+    hint: "A funny story about…", hintMore: "Ask for a change, or another video…", send: "Create", more: "Send", stop: "Stop",
+    anyone: "Characters: auto", look: "Style", secs: "s", male: "Male voice", female: "Female voice",
+    looks: { cinema: ["Cinema", "Painted sets, light and fog"], pop: ["Pop", "Bright colours and simple sets"],
+      chalk: ["Chalk", "White on a blackboard"], ink: ["Ink", "Black ink on paper"], cave: ["Cave", "Prehistoric wall painting"] },
+    steps: { thinking: "Writing the story", voice: "Recording the voice", painting: "Painting the sets",
+      drawing: "Drawing the characters", sound: "Mixing the sound" },
+    waiting: s => `The free AI has a queue: next answer in ${s} s`, queue: "Another video is being made first",
+    fixing: "Correcting the story", slow: "The local AI takes one to three minutes to write.",
+    painter: "The free painter makes one set every 45 seconds.",
+    stopped: "Stopped.", retry: "Try again", download: "Download", folder: "Show the file", connect: "Choose another AI",
+    missing: n => `${n} set(s) could not be painted online, so a drawn set was used instead.`,
+    gone: "Remove this conversation? Its videos stay in the projects folder.",
+    ideaList: ["A dark joke about a doctor and his patient", "Why is the sky blue, told like a detective story",
+      "The last train of the night never stops"],
+    aiTitle: "Which AI writes your videos?", aiLead: "One click is enough. Mimo never sees your password or e-mail.",
+    use: "Use", used: "In use", ready: "ready", close: "Close", install: "Install", login: "Connect", save: "Save",
+    working: "Installing…", loginWait: "Finish on the page that opened in your browser.", key: "Key", forget: "Forget the key",
+    auto: "none",
+    ai: {
+      claude: ["Claude", "Your own Claude plan, through the official Claude Code program. You sign in once, on Anthropic's page."],
+      ollama: ["Local AI", "Free, without an account or internet. Runs on this computer (7 GB to download once)."],
+      gemini: ["Gemini", "Google's free tier. It needs a free key, made in one click with your Google account."],
+      free: ["Free online AI", "Nothing to connect (Pollinations). Slow, and sometimes out of order."],
+      openai: ["Another service", "Any OpenAI-compatible service, with your key."] },
+    getKey: "Get a free key", getOllama: "Get Ollama", model: "Model name", url: "Address (empty for OpenAI)",
+    hf: "Sets painted by Higgsfield", hfText: "Uses your Higgsfield credits for each set of the Cinema style, instead of the free painter.",
+    hfOn: "Turn on", hfOff: "Turn off",
+    credits: (c, p) => `${c === null ? "" : `Credits left: ${c}. `}${p === null ? "" : `One set costs ${p}; a video has 3 to 6.`}`,
+    hfAsk: p => `Each new video will spend your Higgsfield credits${p === null ? "" : ` (${p} per set, 3 to 6 sets)`}. Turn it on?`,
+  },
+  fr: {
+    new: "Nouvelle vidéo", advanced: "Mode expert", other: "English",
+    hello: "On fait quelle vidéo ?", lead: "Choisis qui joue dedans, raconte ton idée, et la vidéo arrive ici.",
+    who: "Personnages", whoHelp: "Jusqu'à 4. Si tu n'en choisis pas, l'IA décide.", ideas: "Ou pars d'une idée",
+    hint: "Une histoire drôle sur…", hintMore: "Demande un changement, ou une autre vidéo…", send: "Créer", more: "Envoyer", stop: "Arrêter",
+    anyone: "Personnages : auto", look: "Style", secs: "s", male: "Voix d'homme", female: "Voix de femme",
+    looks: { cinema: ["Cinéma", "Décors peints, lumière et brume"], pop: ["Pop", "Couleurs vives et décors simples"],
+      chalk: ["Craie", "Blanc sur tableau noir"], ink: ["Encre", "Encre noire sur papier"], cave: ["Grotte", "Peinture préhistorique"] },
+    steps: { thinking: "Écriture de l'histoire", voice: "Enregistrement de la voix", painting: "Peinture des décors",
+      drawing: "Dessin des personnages", sound: "Mixage du son" },
+    waiting: s => `L'IA gratuite a une file d'attente : réponse dans ${s} s`, queue: "Une autre vidéo passe d'abord",
+    fixing: "Correction de l'histoire", slow: "L'IA locale met une à trois minutes pour écrire.",
+    painter: "Le peintre gratuit fait un décor toutes les 45 secondes.",
+    stopped: "Arrêté.", retry: "Réessayer", download: "Télécharger", folder: "Voir le fichier", connect: "Choisir une autre IA",
+    missing: n => `${n} décor(s) n'ont pas pu être peints en ligne : un décor dessiné les remplace.`,
+    gone: "Enlever cette conversation ? Ses vidéos restent dans le dossier projects.",
+    ideaList: ["Une blague noire entre un médecin et son patient", "Pourquoi le ciel est bleu, raconté comme une enquête",
+      "Le dernier train de la nuit ne s'arrête jamais"],
+    aiTitle: "Quelle IA écrit tes vidéos ?", aiLead: "Un clic suffit. Mimo ne voit jamais ton mot de passe ni ton e-mail.",
+    use: "Utiliser", used: "Utilisée", ready: "prête", close: "Fermer", install: "Installer", login: "Connecter", save: "Enregistrer",
+    working: "Installation…", loginWait: "Termine sur la page qui s'est ouverte dans ton navigateur.", key: "Clé", forget: "Oublier la clé",
+    auto: "aucune",
+    ai: {
+      claude: ["Claude", "Ton propre abonnement Claude, avec le programme officiel Claude Code. Tu te connectes une seule fois, sur la page d'Anthropic."],
+      ollama: ["IA locale", "Gratuite, sans compte ni internet. Elle tourne sur cet ordinateur (7 Go à télécharger une fois)."],
+      gemini: ["Gemini", "L'offre gratuite de Google. Il faut une clé gratuite, créée en un clic avec ton compte Google."],
+      free: ["IA gratuite en ligne", "Rien à connecter (Pollinations). Lente, et parfois en panne."],
+      openai: ["Autre service", "Tout service compatible OpenAI, avec ta clé."] },
+    getKey: "Obtenir une clé gratuite", getOllama: "Obtenir Ollama", model: "Nom du modèle", url: "Adresse (vide pour OpenAI)",
+    hf: "Décors peints par Higgsfield", hfText: "Utilise tes crédits Higgsfield pour chaque décor du style Cinéma, à la place du peintre gratuit.",
+    hfOn: "Activer", hfOff: "Désactiver",
+    credits: (c, p) => `${c === null ? "" : `Crédits restants : ${c}. `}${p === null ? "" : `Un décor coûte ${p} ; une vidéo en a 3 à 6.`}`,
+    hfAsk: p => `Chaque nouvelle vidéo dépensera tes crédits Higgsfield${p === null ? "" : ` (${p} par décor, 3 à 6 décors)`}. Activer ?`,
+  },
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(name, other) { try { return JSON.parse(localStorage.getItem("mimo." + name)) ?? other; } catch { return other; } },
+  set(name, value) { try { localStorage.setItem("mimo." + name, JSON.stringify(value)); } catch { /* private window */ } },
+};
+let lang = store.get("lang", (navigator.language || "en").startsWith("fr") ? "fr" : "en");
+let W = WORDS[lang];
+const prefs = { cast: [], theme: "cinema", seconds: 30, voice: "male", brain: null, painter: "free", ...store.get("prefs", {}) };
+let cast = [], themes = [], brains = [], tasks = {}, current = null, shown = "", polling = null, higgs = null, asked = {};
+
+/** An element: h("p", {class: "x", onclick: f}, "text", child). Text is never read as HTML. */
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v);
+  }
+  el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
+  return el;
+}
+async function api(path, body) {
+  const options = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const answer = await fetch(path, options);
+  const data = await answer.json();
+  if (!answer.ok) throw new Error(data.error || answer.statusText);
+  return data;
+}
+const savePrefs = () => { store.set("prefs", prefs); drawTools(); };
+
+// ------------------------------------------------------------------ choices
+
+function toggleActor(name) {
+  prefs.cast = prefs.cast.includes(name) ? prefs.cast.filter(n => n !== name) : [...prefs.cast, name].slice(-4);
+  savePrefs();
+  document.querySelectorAll(".who").forEach(b => b.setAttribute("aria-pressed", prefs.cast.includes(b.dataset.name)));
+}
+const castGrid = () => h("div", { class: "cast" }, cast.map(name =>
+  h("button", { type: "button", class: "who", "data-name": name, "aria-pressed": String(prefs.cast.includes(name)),
+    onclick: () => toggleActor(name) }, h("img", { src: `/portrait/${name}.png`, alt: "" }), h("span", {}, name))));
+
+const choices = (key, list) => list.map(([value, title, detail]) =>
+  h("button", { type: "button", class: "choice", "aria-pressed": String(prefs[key] === value),
+    onclick: () => { prefs[key] = value; savePrefs(); closePop(); } }, title, detail ? h("small", {}, detail) : null));
+
+const POPS = {
+  "t-cast": () => [h("h2", {}, W.who), castGrid()],
+  "t-look": () => choices("theme", themes.map(t => [t, ...(W.looks[t] || [t, ""])])),
+  "t-time": () => choices("seconds", [15, 30, 45, 60].map(s => [s, `${s} ${W.secs}`])),
+  "t-voice": () => choices("voice", [["male", W.male], ["female", W.female]]),
+};
+function closePop() {
+  $("pop").hidden = true;
+  Object.keys(POPS).forEach(id => $(id).setAttribute("aria-expanded", "false"));
+}
+for (const id of Object.keys(POPS)) $(id).addEventListener("click", () => {
+  const open = $(id).getAttribute("aria-expanded") === "true";
+  closePop();
+  if (open) return;
+  $("pop").replaceChildren(...POPS[id]());
+  $("pop").hidden = false;
+  $(id).setAttribute("aria-expanded", "true");
+});
+document.addEventListener("click", e => { if (!e.target.closest(".box")) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+
+function drawTools() {
+  const faces = prefs.cast.map(n => h("img", { src: `/portrait/${n}.png`, alt: "" }));
+  const names = prefs.cast.map(n => n[0].toUpperCase() + n.slice(1)).join(", ");
+  $("t-cast").replaceChildren(...faces, names || W.anyone);
+  $("t-look").textContent = (W.looks[prefs.theme] || [prefs.theme])[0];
+  $("t-time").textContent = `${prefs.seconds} ${W.secs}`;
+  $("t-voice").textContent = W[prefs.voice];
+}
+
+// ------------------------------------------------------------------ conversation
+
+const STEPS = ["thinking", "voice", "painting", "drawing", "sound"];
+
+function drawWork(busy, theme) {
+  const step = { waiting: "thinking", writing: "thinking", queue: "voice" }[busy.step] || busy.step;
+  const steps = STEPS.filter(s => s !== "painting" || theme === "cinema");
+  const at = steps.indexOf(step);
+  let detail = "";
+  if (busy.step === "waiting") detail = W.waiting(Math.max(0, Math.round(busy.until - Date.now() / 1000)));
+  else if (busy.step === "queue") detail = W.queue;
+  else if (busy.step === "writing") detail = W.fixing;
+  else if (step === "thinking" && busy.brain === "ollama") detail = W.slow;
+  else if (step === "painting" && busy.total - busy.done > 0 && prefs.painter === "free") detail = W.painter;
+  const items = steps.map((s, i) => h("li", { class: i < at ? "done" : i === at ? "now" : "" },
+    h("span", { class: "mark" }, i < at ? "✓" : i === at ? "●" : "○"),
+    W.steps[s] + (i === at && s === "painting" && busy.total ? ` (${busy.done + 1}/${busy.total})` : "")));
+  const share = step === "drawing" && busy.total ? Math.round(100 * busy.done / busy.total) : null;
+  const bar = h("i");
+  if (share !== null) bar.style.width = share + "%";
+  return h("div", { class: "work" }, h("ol", {}, items), share !== null ? h("div", { class: "bar" }, bar) : null,
+    detail ? h("p", { class: "note" }, detail) : null,
+    h("button", { class: "pill", onclick: () => api("/api/stop", { id: current }) }, W.stop));
+}
+
+function drawMessage(m, i, all) {
+  if (m.role === "user") return h("div", { class: "me" }, m.text);
+  const last = i === all.length - 1, parts = [];
+  if (m.text) parts.push(h("p", {}, m.text));
+  if (m.video) {
+    const base = `/files/projects/${encodeURIComponent(m.project)}/`;
+    parts.push(h("video", { src: base + encodeURIComponent(m.video), poster: base + encodeURIComponent(m.poster),
+      controls: true, playsinline: true, preload: "metadata" }));
+    parts.push(h("div", { class: "row" },
+      h("a", { class: "pill main", href: base + encodeURIComponent(m.video), download: m.video }, W.download),
+      h("button", { class: "pill", onclick: () => api("/api/reveal", { project: m.project, video: m.video }) }, W.folder)));
+    if (m.missing_pictures) parts.push(h("p", { class: "note" }, W.missing(m.missing_pictures)));
+  }
+  if (m.options?.length && last) parts.push(h("div", { class: "options" },
+    m.options.map(o => h("button", { class: "pill", onclick: () => send(o) }, o))));
+  if (m.stopped) parts.push(h("p", { class: "note" }, W.stopped));
+  if (m.error) parts.push(h("p", { class: "err" }, m.error));
+  if ((m.error || m.stopped) && last) {
+    const before = [...all].reverse().find(x => x.role === "user");
+    parts.push(h("div", { class: "row" }, h("button", { class: "pill main", onclick: () => send(before.text) }, W.retry),
+      m.error ? h("button", { class: "pill", onclick: openBrains }, W.connect) : null));
+  }
+  return h("div", { class: "it" }, parts);
+}
+
+function drawHello() {
+  $("talk").replaceChildren(h("div", { class: "hello" },
+    h("h1", {}, W.hello), h("p", { class: "lead" }, W.lead),
+    h("h2", {}, W.who, " ", h("span", { class: "note", style: "font-weight:400" }, W.whoHelp)), castGrid(),
+    h("h2", {}, W.ideas),
+    h("div", { class: "options" }, W.ideaList.map(t => h("button", { class: "pill", onclick: () => {
+      $("text").value = t; grow(); $("text").focus(); } }, t)))));
+}
+
+async function refresh() {
+  if (!current) return;
+  const id = current;
+  let chat;
+  try { chat = await api("/api/chat?id=" + id); } catch { return; }
+  if (id !== current) return;
+  const key = JSON.stringify([id, chat.messages.length, lang]);
+  const scroll = $("scroll"), low = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 120;
+  if (key !== shown) {  // videos are not drawn again while they play
+    shown = key;
+    $("talk").replaceChildren(...chat.messages.map(drawMessage), h("div", { id: "work" }));
+    drawChats();
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+  $("work")?.replaceChildren(...(chat.busy ? [drawWork(chat.busy, chat.prefs.theme)] : []));
+  if (chat.busy && low) scroll.scrollTop = scroll.scrollHeight;
+  $("send").disabled = Boolean(chat.busy);
+  clearTimeout(polling);
+  if (chat.busy) polling = setTimeout(refresh, 700);
+}
+
+function open(id) {
+  current = id;
+  shown = "";
+  clearTimeout(polling);
+  $("side").classList.remove("open");
+  $("send").disabled = false;
+  $("text").placeholder = id ? W.hintMore : W.hint;
+  $("send").textContent = id ? W.more : W.send;
+  history.replaceState(null, "", id ? "#" + id : "#");
+  if (id) refresh(); else { drawHello(); $("text").focus(); }
+  drawChats();
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text || $("send").disabled) return;
+  $("send").disabled = true;
+  closePop();
+  try {
+    const { id } = await api("/api/send", { id: current, text, prefs });
+    $("text").value = "";
+    grow();
+    if (id === current) { shown = ""; refresh(); } else open(id);
+  } catch (e) {
+    $("send").disabled = false;
+    $("talk").append(h("p", { class: "err" }, e.message));
+  }
+}
+
+async function drawChats() {
+  const { chats } = await api("/api/chats");
+  $("chats").replaceChildren(...chats.map(c => h("div", { class: "chat" + (c.id === current ? " on" : "") },
+    h("button", { class: "open", title: c.title, onclick: () => open(c.id) }, c.busy ? "● " : "", c.title),
+    h("button", { class: "del", "aria-label": W.gone, onclick: async () => {
+      if (!confirm(W.gone)) return;
+      try { await api("/api/forget", { id: c.id }); } catch (e) { alert(e.message); return; }
+      if (c.id === current) open(null); else drawChats();
+    } }, "×"))));
+}
+
+const grow = () => { const t = $("text"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+$("text").addEventListener("input", grow);
+$("text").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("text").value); }
+});
+$("form").addEventListener("submit", e => { e.preventDefault(); send($("text").value); });
+$("new").addEventListener("click", () => open(null));
+$("burger").addEventListener("click", () => $("side").classList.toggle("open"));
+
+// ------------------------------------------------------------------ connections
+
+const inUse = () => brains.find(b => b.id === prefs.brain && b.ready) || brains.find(b => b.ready);
+
+async function loadBrains() {
+  ({ brains, tasks } = await api("/api/brains"));
+  const b = inUse();
+  $("brain-name").textContent = b ? W.ai[b.id][0] : W.auto;
+  $("dot").className = "dot" + (b ? "" : " off");
+  if ($("dialog").open && !$("dialog").contains(document.activeElement?.closest("input"))) drawBrains();
+}
+
+const act = async (name, action) => {
+  asked[name] = action;
+  try { await api("/api/connect", { name, do: action }); } catch (e) { alert(e.message); asked[name] = null; }
+  loadBrains();
+};
+
+function taskNote(name) {
+  const t = tasks[name];
+  if (t?.state === "running") return h("p", {}, t.total ? `${(t.done / 1e9).toFixed(1)} / ${(t.total / 1e9).toFixed(1)} GB` : W.working);
+  if (t?.state === "error") return h("p", { class: "err" }, t.message);
+  return asked[name] === "login" ? h("p", {}, W.loginWait) : null;
+}
+
+function keyForm(name) {
+  const key = h("input", { type: "password", placeholder: W.key, autocomplete: "off", "aria-label": W.key });
+  const extra = name === "openai" ? [h("input", { placeholder: W.model, "aria-label": W.model }),
+    h("input", { placeholder: W.url, "aria-label": W.url })] : [];
+  return h("form", { class: "row", onsubmit: async e => {
+    e.preventDefault();
+    try {
+      await api("/api/key", { name, key: key.value, model: extra[0]?.value, url: extra[1]?.value });
+      prefs.brain = name; savePrefs(); document.activeElement.blur(); loadBrains();
+    } catch (err) { alert(err.message); }
+  } }, name === "gemini" ? h("a", { class: "pill", href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener" }, W.getKey) : null,
+  key, extra, h("button", { class: "pill main" }, W.save));
+}
+
+function drawBrains() {
+  const used = inUse();
+  const cards = brains.map(b => {
+    const [title, text] = W.ai[b.id], running = tasks[b.id]?.state === "running";
+    let how = null;
+    if (b.ready) {
+      how = h("div", { class: "row" },
+        h("button", { class: "pill" + (b === used ? "" : " main"), disabled: b === used,
+          onclick: () => { prefs.brain = b.id; savePrefs(); loadBrains(); drawBrains(); } }, b === used ? W.used : W.use),
+        ["gemini", "openai"].includes(b.id) ? h("button", { class: "pill", onclick: async () => {
+          await api("/api/key", { name: b.id, key: "" }); loadBrains(); } }, W.forget) : null);
+    } else if (running) how = null;
+    else if (b.id === "claude") how = h("button", { class: "pill main",
+      onclick: () => act("claude", b.installed ? "login" : "install") }, b.installed ? W.login : W.install);
+    else if (b.id === "ollama") how = b.installed
+      ? h("button", { class: "pill main", onclick: () => act("ollama", "download") }, W.install)
+      : h("a", { class: "pill", href: "https://ollama.com/download", target: "_blank", rel: "noopener" }, W.getOllama);
+    else how = keyForm(b.id);
+    return h("section", { class: "ai" + (b === used ? " on" : "") },
+      h("header", {}, h("i", { class: "dot" + (b.ready ? "" : " off") }), h("strong", {}, title),
+        b.ready ? h("span", { class: "note" }, W.ready) : null),
+      h("p", {}, text), b.ready ? null : taskNote(b.id), how);
+  });
+  const on = prefs.painter === "higgsfield";
+  let paint = null;
+  if (tasks.higgsfield?.state !== "running" && higgs) {
+    if (!higgs.installed) paint = h("button", { class: "pill", onclick: () => act("higgsfield", "install") }, W.install);
+    else if (!higgs.ready) paint = h("button", { class: "pill", onclick: () => act("higgsfield", "login") }, W.login);
+    else paint = h("button", { class: "pill", onclick: () => {
+      if (!on && !confirm(W.hfAsk(higgs.price))) return;
+      prefs.painter = on ? "free" : "higgsfield"; savePrefs(); drawBrains();
+    } }, on ? W.hfOff : W.hfOn);
+  }
+  const top = $("dialog").scrollTop;
+  $("dialog").replaceChildren(h("h1", {}, W.aiTitle), h("p", { class: "note", style: "margin:0" }, W.aiLead), ...cards,
+    h("section", { class: "ai" + (on ? " on" : ""), style: "margin-top:22px" },
+      h("header", {}, h("i", { class: "dot" + (higgs?.ready ? "" : " off") }), h("strong", {}, W.hf)),
+      h("p", {}, W.hfText, " ", higgs?.ready ? W.credits(higgs.credits, higgs.price) : ""),
+      higgs?.ready ? null : taskNote("higgsfield"), paint),
+    h("div", { class: "row", style: "justify-content:flex-end;margin-top:16px" },
+      h("button", { class: "pill", onclick: () => $("dialog").close() }, W.close)));
+  $("dialog").scrollTop = top;
+}
+const loadHiggs = async () => {
+  higgs = await api("/api/higgsfield");
+  if (!higgs.ready && prefs.painter === "higgsfield") { prefs.painter = "free"; savePrefs(); }
+  if ($("dialog").open && !document.activeElement?.closest("dialog input")) drawBrains();
+};
+function openBrains() {
+  drawBrains();
+  $("dialog").showModal();
+  loadBrains();
+  loadHiggs();
+}
+$("brain").addEventListener("click", openBrains);
+$("dialog").addEventListener("click", e => { if (e.target === $("dialog")) $("dialog").close(); });
+setInterval(() => {
+  if (!$("dialog").open) return;
+  loadBrains();
+  if (["login", "install"].includes(asked.higgsfield) && !higgs?.ready) loadHiggs();
+}, 4000);
+
+// ------------------------------------------------------------------ start
+
+function translate() {
+  document.documentElement.lang = lang;
+  $("new").textContent = "+ " + W.new;
+  $("advanced").textContent = W.advanced;
+  $("lang").textContent = W.other;
+  drawTools();
+  open(current);
+  loadBrains();
+}
+$("lang").addEventListener("click", () => {
+  lang = lang === "fr" ? "en" : "fr"; W = WORDS[lang]; store.set("lang", lang); translate();
+});
+(async () => {
+  ({ cast, looks: themes } = await api("/api/start"));
+  prefs.cast = prefs.cast.filter(n => cast.includes(n));
+  if (!themes.includes(prefs.theme)) prefs.theme = "cinema";
+  current = /^#[0-9a-f]{12}$/.test(location.hash) ? location.hash.slice(1) : null;
+  translate();
+})();
+</script>
+</body>
+</html>

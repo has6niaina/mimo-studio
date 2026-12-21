@@ -9,9 +9,12 @@ It uses only the standard library. The page itself is ``studio.html``, next to t
 
 from __future__ import annotations
 
+import io
 import json
 import mimetypes
 import re
+import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -20,10 +23,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from mimo import __version__, characters, guide, importer, languages, schema, themes
+from mimo import __version__, brains, characters, guide, higgsfield, importer, languages, schema, themes
+from mimo.director import Director, looks
 from mimo.mcp_server import Studio, ToolError
 
-PAGE = Path(__file__).with_name("studio.html")
+PAGE = Path(__file__).with_name("studio.html")  # the step by step studio, for chat assistants
+CHAT_PAGE = Path(__file__).with_name("chat.html")
+FIRST_FACES = ("zak", "lina", "mimo")  # shown before the others
 SERVED = {".jpg", ".jpeg", ".png", ".mp4", ".webm", ".json"}
 CHAT_APPS = {
     "ChatGPT": "https://chatgpt.com/",
@@ -72,6 +78,30 @@ class Jobs:
         return self.jobs.get(job_id)
 
 
+class Tasks:
+    """Installations and downloads, one per name."""
+
+    def __init__(self):
+        self.tasks: dict[str, dict] = {}
+
+    def start(self, name: str, work) -> None:
+        if self.tasks.get(name, {}).get("state") == "running":
+            return
+        task = self.tasks[name] = {"state": "running", "done": 0, "total": 0, "message": ""}
+
+        def run():
+            try:
+                work(lambda done, total: task.update(done=done, total=total))
+                task["state"] = "done"
+            except Exception as exc:  # noqa: BLE001 - shown in the page
+                task.update(state="error", message=str(exc))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def all(self) -> dict:
+        return {name: dict(task) for name, task in self.tasks.items()}
+
+
 def _file_url(studio: Studio, path: Path) -> str:
     """The URL under which the page can load a file of a project or an example."""
     path = Path(path).resolve()
@@ -92,6 +122,9 @@ class Handler(BaseHTTPRequestHandler):
     server_version = f"MimoStudio/{__version__}"
     studio: Studio
     jobs: Jobs
+    director: Director
+    tasks: Tasks
+    portraits: dict
     port: int
 
     # ----------------------------------------------------------------- plumbing
@@ -145,8 +178,9 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
-            if url.path == "/":
-                html = PAGE.read_text(encoding="utf-8").replace("{{version}}", __version__)
+            if url.path in ("/", "/advanced"):
+                page = CHAT_PAGE if url.path == "/" else PAGE
+                html = page.read_text(encoding="utf-8").replace("{{version}}", __version__)
                 self._send(200, html.encode("utf-8"), "text/html; charset=utf-8",
                            {"Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline';"
                             " script-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'"})  # fmt: skip
@@ -155,6 +189,19 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/scene":
                 path = self.studio.scene_path(query.get("project", ""))
                 self._json({"text": path.read_text(encoding="utf-8"), "example": "examples" in path.parts})
+            elif url.path == "/api/start":
+                names = sorted(characters.builtin_names(), key=lambda n: (n not in FIRST_FACES, n))
+                self._json({"cast": names, "looks": looks()})
+            elif url.path == "/api/chats":
+                self._json({"chats": self.director.list()})
+            elif url.path == "/api/chat":
+                self._json(self.director.chat(query.get("id", "")))
+            elif url.path == "/api/brains":
+                self._json({"brains": brains.available(), "tasks": self.tasks.all()})
+            elif url.path == "/api/higgsfield":
+                self._json(higgsfield.status())
+            elif url.path.startswith("/portrait/"):
+                self.portrait(url.path[len("/portrait/") :].rsplit(".", 1)[0])
             elif url.path == "/api/job":
                 job = self.jobs.get(query.get("id", ""))
                 self._json(job) if job else self._error("unknown job", 404)
@@ -162,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.file(unquote(url.path[len("/files/") :]))
             else:
                 self._error("not found", 404)
-        except ToolError as exc:
+        except (ToolError, ValueError) as exc:
             self._error(str(exc))
 
     def do_POST(self):
@@ -175,14 +222,90 @@ class Handler(BaseHTTPRequestHandler):
             "/api/check": self.check,
             "/api/preview": self.preview,
             "/api/render": self.render,
+            "/api/send": self.send_message,
+            "/api/stop": self.stop_chat,
+            "/api/forget": self.forget_chat,
+            "/api/connect": self.connect,
+            "/api/key": self.save_key,
+            "/api/reveal": self.reveal,
         }
         route = routes.get(urlparse(self.path).path)
         if route is None:
             return self._error("not found", 404)
         try:
             self._json(route(self._body()))
-        except (ToolError, json.JSONDecodeError) as exc:
+        except (ToolError, ValueError, brains.BrainError) as exc:
             self._error(str(exc))
+
+    # ----------------------------------------------------------------- chat
+
+    def send_message(self, body: dict) -> dict:
+        wish = body.get("prefs") if isinstance(body.get("prefs"), dict) else {}
+        prefs = {
+            "cast": [c for c in wish.get("cast") or [] if c in characters.builtin_names()][:4],
+            "theme": wish.get("theme") if wish.get("theme") in themes.THEMES else "cinema",
+            "seconds": max(10, min(90, int(wish.get("seconds") or 30))),
+            "voice": "female" if wish.get("voice") == "female" else "male",
+            "brain": wish.get("brain") if wish.get("brain") in brains.ASK else None,
+            "painter": "higgsfield" if wish.get("painter") == "higgsfield" else "free",
+        }
+        return {"id": self.director.send(body.get("id") or None, body.get("text", ""), prefs)}
+
+    def stop_chat(self, body: dict) -> dict:
+        self.director.stop(body.get("id", ""))
+        return {}
+
+    def forget_chat(self, body: dict) -> dict:
+        self.director.forget(body.get("id", ""))
+        return {}
+
+    def connect(self, body: dict) -> dict:
+        """Install an AI's own program, or open its own sign-in page. No password passes through here."""
+        name, do = body.get("name"), body.get("do")
+        if do == "install" and name in brains.PACKAGES:
+            self.tasks.start(name, lambda progress: brains.install(name))
+        elif do == "login" and name in brains.PACKAGES:
+            brains.login(name)
+        elif do == "download" and name == "ollama":
+            self.tasks.start(name, brains.download_model)
+        else:
+            raise ToolError("unknown connection")
+        return {}
+
+    def save_key(self, body: dict) -> dict:
+        name = body.get("name")
+        if name not in brains.KEY_NAMES:
+            raise ToolError("unknown service")
+        changes = {f"{name}_key": str(body.get("key") or "").strip()}
+        if name == "openai":
+            url = str(body.get("url") or "").strip()
+            if url and not re.match(r"https://|http://(localhost|127\.0\.0\.1)[:/]", url):
+                raise ToolError("the address must start with https://")
+            changes.update(openai_url=url, openai_model=str(body.get("model") or "").strip())
+        brains.save_settings(**changes)
+        return {}
+
+    def reveal(self, body: dict) -> dict:
+        """Show a video in the Finder or the file explorer."""
+        path = self.studio.scene_path(body.get("project", "")).parent
+        video = path / Path(str(body.get("video", ""))).name
+        show = video if video.is_file() else path
+        if sys.platform == "darwin":
+            subprocess.run(["open", "-R", str(show)], check=False)
+        elif sys.platform == "win32":
+            subprocess.run(["explorer", f"/select,{show}"], check=False)
+        else:
+            subprocess.run(["xdg-open", str(path)], check=False)
+        return {}
+
+    def portrait(self, name: str):
+        if name not in characters.builtin_names():
+            return self._error("not found", 404)
+        if name not in self.portraits:
+            out = io.BytesIO()
+            characters.portrait(characters.find(name)).save(out, "PNG")
+            self.portraits[name] = out.getvalue()
+        self._send(200, self.portraits[name], "image/png")
 
     # ----------------------------------------------------------------- API
 
@@ -288,7 +411,7 @@ class Handler(BaseHTTPRequestHandler):
     def file(self, rel: str):
         kind, _, rest = rel.partition("/")
         folder = {"projects": self.studio.projects, "examples": self.studio.examples}.get(kind)
-        if folder is None or not re.fullmatch(r"[\w .\-/]+", rest) or ".." in rest.split("/"):
+        if folder is None or not re.fullmatch(r"[\w .\-/]+", rest) or re.search(r"(^|/)\.", rest):
             return self._error("not found", 404)
         path = (folder / rest).resolve()
         if folder.resolve() not in path.parents or path.suffix.lower() not in SERVED or not path.is_file():
@@ -313,11 +436,24 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, path.read_bytes(), kind, {"Accept-Ranges": "bytes"})
 
 
-def make_server(port: int = 8765, studio: Studio | None = None) -> ThreadingHTTPServer:
+def make_server(
+    port: int = 8765, studio: Studio | None = None, director: Director | None = None
+) -> ThreadingHTTPServer:
     """A studio server on 127.0.0.1 (``port`` 0 picks a free port)."""
     studio = studio or Studio()
     studio.projects.mkdir(parents=True, exist_ok=True)
-    handler = type("StudioHandler", (Handler,), {"studio": studio, "jobs": Jobs(), "port": port})
+    handler = type(
+        "StudioHandler",
+        (Handler,),
+        {
+            "studio": studio,
+            "jobs": Jobs(),
+            "port": port,
+            "director": director or Director(studio.projects),
+            "tasks": Tasks(),
+            "portraits": {},
+        },
+    )
     httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
     handler.port = httpd.server_address[1]
     return httpd
@@ -331,6 +467,7 @@ def serve(port: int = 8765, open_browser: bool = True, studio: Studio | None = N
         raise SystemExit(f"Port {port} is busy ({exc.strerror}): try  mimo studio --port {port + 1}") from None
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     print(f"Mimo Studio is open at {url}  (Ctrl-C to stop)")
+    threading.Thread(target=brains.start_ollama, daemon=True).start()  # so the local AI is ready
     if open_browser:
         threading.Timer(0.5, webbrowser.open, (url,)).start()
     try:

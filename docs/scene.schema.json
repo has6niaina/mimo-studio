@@ -38,6 +38,7 @@
       "enum": [
         "cave",
         "chalk",
+        "cinema",
         "ink",
         "pop"
       ]
@@ -91,6 +92,14 @@
     "music": {
       "type": "object",
       "properties": {
+        "mood": {
+          "enum": [
+            "suspense",
+            "calm",
+            "happy",
+            "epic"
+          ]
+        },
         "file": {
           "type": "string"
         },
@@ -152,6 +161,10 @@
               "studio",
               null
             ]
+          },
+          "backdrop": {
+            "type": "string",
+            "description": "cinema theme: the place in words, or an image file."
           },
           "ground": {
             "type": [

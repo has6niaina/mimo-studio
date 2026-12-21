@@ -19,6 +19,7 @@ from pathlib import Path
 
 from mimo import characters, effects, fonts, languages, poses, props, themes
 from mimo.easing import EASINGS
+from mimo.music import MOODS
 from mimo.paths import SOUNDS_DIR
 
 # ----------------------------------------------------------------------------- vocabulary
@@ -28,9 +29,9 @@ TOP_KEYS = {
     "end_silence", "transition_sound", "transition", "speaker", "character", "characters", "scenes",
     "$schema",
 }  # fmt: skip
-MUSIC_KEYS = {"file", "volume"}
+MUSIC_KEYS = {"file", "mood", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
-SCENE_KEYS = {"start", "decor", "ground", "camera", "actors", "objects", "actions", "transition"}
+SCENE_KEYS = {"start", "decor", "backdrop", "ground", "camera", "actors", "objects", "actions", "transition"}
 CAMERA_KEYS = {"zoom", "center"}
 ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden", "speaks", "idle", "blink", "character"}
 OBJECT_KEYS = {"type", "x", "y", "angle", "scale", "front"}
@@ -255,8 +256,12 @@ class _Checker:
         if music is None:
             return
         if self.keys("music", music, MUSIC_KEYS):
+            mood = music.get("mood")
+            if mood is not None and mood not in MOODS:
+                self.error("music", f"unknown mood {mood!r}.{_suggest(mood, MOODS)} Moods: {', '.join(MOODS)}")
             if not music.get("file"):
-                self.error("music", '"file" is missing')
+                if mood is None:
+                    self.error("music", 'give a "mood" or a "file"')
             elif not (self.base_dir / music["file"]).exists():
                 self.error("music", f"file not found: {music['file']} (relative to the scene file)")
 
@@ -291,6 +296,9 @@ class _Checker:
         decor = scene.get("decor")
         if decor and decor not in themes.BACKDROPS:
             self.error(where, themes.unknown_decor(decor))
+        backdrop = scene.get("backdrop")
+        if backdrop is not None and (not isinstance(backdrop, str) or not backdrop.strip()):
+            self.error(where, '"backdrop" must be a short description of the place, or an image file name')
         if isinstance(scene.get("camera"), dict):
             self.keys(where + ".camera", scene["camera"], CAMERA_KEYS)
         actors = scene.get("actors") or {}

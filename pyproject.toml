@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mimo-studio"
-version = "0.6.1"
+version = "0.7.0"
 description = "Free stick-figure explainer videos for TikTok, Reels and Shorts, rendered locally."
 readme = "README.md"
 license = { text = "MIT" }
@@ -31,7 +31,7 @@ Homepage = "https://github.com/has6niaina/mimo-studio"
 packages = ["mimo"]
 
 [tool.setuptools.package-data]
-mimo = ["studio.html"]
+mimo = ["studio.html", "chat.html"]
 
 [tool.ruff]
 line-length = 120

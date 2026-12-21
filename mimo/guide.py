@@ -17,6 +17,7 @@ import inspect
 import json
 
 from mimo import characters, easing, effects, languages, poses, props, schema, themes
+from mimo.music import MOODS
 
 WORKFLOW = """\
 How to make a video
@@ -42,6 +43,8 @@ Directing rules
 - Text on an object must fit: short words, reduce "size" rather than overflow. Write "x" rather than a multiplication
   sign, and draw an "arrow" object rather than typing an arrow character.
 - In the pop theme, change decor when the idea changes; "studio" (plain background) suits charts and numbers.
+- The cinema theme suits stories, suspense and emotion: few objects, expressive poses
+  that fit the mood, actors of size 190 to 230, slow camera zooms.
 - Make the actors act what is said: an emote on the key word, celebrate for a win, fall then get_up for a setback,
   dance for joy, nod or headshake for yes and no, point at what matters.
 - Set "speaker" to the narrating actor so its mouth follows the voice, or "speaks": true on the actor quoted in a
@@ -179,16 +182,19 @@ def reference() -> str:
         "",
         'Top level: text (the narration, required), language, voice ("male", "female" or an Edge TTS voice), rate'
         ' ("+10%"), theme, title, speaker,'
-        " character (who plays actors without one), transition, end_silence, music {file, volume}, captions {y, size,"
-        " highlight, max_width}, characters (inline characters), scenes (a list).",
-        "Scene: start (anchor), decor (pop theme), ground (y, default 1250), camera {zoom, center},"
-        " actors {name: actor}, objects {name: object}, actions [action], transition.",
+        " character (who plays actors without one), transition, end_silence, music {mood, volume}"
+        " or {file, volume}, captions {y, size, highlight, max_width}, characters (inline), scenes (a list).",
+        "Scene: start (anchor), decor (pop, cinema), backdrop (cinema), ground (y, default 1250), camera {zoom,"
+        " center}, actors {name: actor}, objects {name: object}, actions [action], transition.",
         "Actor: character, x, facing (1 or -1), pose, size (default 150), ground, hidden, speaks, idle, blink.",
         "Object: type, x, y, angle, scale, front (true: in front of actors), plus the parameters of its type.",
         'Action: at (anchor), who (an actor, an object, "camera" or "fx"), do, then its parameters; any action takes'
         ' duration, ease, sound (a file in sounds/ or "none"), volume.',
         "",
-        f"Themes: {', '.join(themes.THEMES)}. Pop decors: {pop_decors}.",
+        f"Themes: {', '.join(themes.THEMES)}. Decors (pop and cinema): {pop_decors}.",
+        'Cinema theme: give each scene a "backdrop", one English sentence describing the place, its light and its mood'
+        " (no people, no text in it), and the closest decor as a fallback; reuse the same sentence for the same place.",
+        f"Music moods: {', '.join(MOODS)}.",
         'Characters (actor "character"; without one, the actor is played by the top-level "character", by default'
         f" {characters.default_name()}):",
         *cast,
@@ -334,6 +340,7 @@ def json_schema() -> dict:
         "properties": {
             "start": anchor,
             "decor": {"enum": [*themes.BACKDROPS, None]},
+            "backdrop": {"type": "string", "description": "cinema theme: the place in words, or an image file."},
             "ground": {"type": ["number", "boolean"]},
             "camera": {
                 "type": "object",
@@ -370,7 +377,11 @@ def json_schema() -> dict:
             "end_silence": {"type": "number"},
             "music": {
                 "type": "object",
-                "properties": {"file": {"type": "string"}, "volume": {"type": "number"}},
+                "properties": {
+                    "mood": {"enum": list(MOODS)},
+                    "file": {"type": "string"},
+                    "volume": {"type": "number"},
+                },
                 "additionalProperties": False,
             },
             "captions": {

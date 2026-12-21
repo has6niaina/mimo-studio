@@ -40,9 +40,9 @@ The voice is only synthesised again when the text, voice or rate changes, so che
 | `language` | `en`, `fr`, `es`, `pt`, `de`, `ar`, `hi`, `zh`, `ja` ... (see [languages.md](languages.md)) | from the voice, else `config.json` |
 | `voice` | an Edge TTS voice (`"es-MX-JorgeNeural"`), or `"male"` / `"female"` for the language default | `"male"` |
 | `rate` | speaking speed, `"+10%"` is faster | `"+0%"` |
-| `theme` | `chalk`, `ink`, `pop` or `cave` | `config.json` |
+| `theme` | `cinema`, `chalk`, `ink`, `pop` or `cave` | `config.json` |
 | `output` | file name of the video | folder name + `.mp4` |
-| `music` | optional background music, looped and faded out; path relative to the scene file | none |
+| `music` | `{"mood": "suspense"}` (or `calm`, `happy`, `epic`: made by Mimo), or `{"file": "music.mp3"}` relative to the scene file, looped and faded out; `volume` is optional | none |
 | `captions` | `y` (baseline), `size`, `highlight` (colour the spoken word), `enabled`, `max_width` (pixels per line) | as shown |
 | `end_silence` | seconds kept after the last word | `0.4` |
 | `transition_sound` | sound played at every scene change | none |
@@ -96,7 +96,11 @@ The `pop` theme has a decor per scene: `"decor": "office"`.
 | `night` | starry sky, moon, hills; lines turn light |
 | `studio` | plain warm background, good for charts and numbers |
 
-Other themes ignore `decor`, so one file renders in every theme: `mimo render my-video --theme chalk` writes
+In the `cinema` theme, a scene can have a `backdrop`: a sentence in English that describes an empty place, painted by
+a free online service and kept in `backdrops/`, or the file name of your own picture. Without it, or offline, the
+`decor` is used in the dark.
+
+Other themes ignore `decor` and `backdrop`, so one file renders in every theme: `mimo render my-video --theme chalk` writes
 `my-video-chalk.mp4`. The old codes `a1`, `b1`, `a2`, `a3` still work.
 
 ## Actors
