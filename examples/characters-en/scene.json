@@ -5,7 +5,7 @@
   "transition": "fade",
   "end_silence": 1.4,
   "output": "characters-en.mp4",
-  "text": "This is Lina. She wants to learn to code. Her boss Max laughs: too late! But Grandma Nana started at seventy. Robo explains: one small step every day. Kofi agrees, that is how he learned to run. Even Whiskers the cat learns new tricks. One year later, Lina builds her first app. It is never too late to start!",
+  "text": "This is Lina. She wants to learn to code. Her boss Max laughs: too late! But Grandma Nana started at seventy. Teo explains: one small step every day. Kofi agrees, that is how he learned to run. Even little Noa learns new tricks. One year later, Lina builds her first app. It is never too late to start!",
   "scenes": [
     {
       "start": 0,
@@ -59,11 +59,11 @@
       ]
     },
     {
-      "start": "Robo",
+      "start": "Teo",
       "decor": "studio",
       "transition": "circle",
       "actors": {
-        "robo": {"character": "robo", "x": 220, "speaks": true}
+        "teo": {"character": "teo", "x": 220, "speaks": true}
       },
       "objects": {
         "b1": {"type": "box", "x": 420, "y": 1210, "w": 170, "h": 80, "text": "day 1", "size": 34},
@@ -71,14 +71,14 @@
         "b3": {"type": "box", "x": 760, "y": 1130, "w": 170, "h": 240, "text": "day 3", "size": 34}
       },
       "actions": [
-        {"at": "Robo", "who": "robo", "do": "wave"},
+        {"at": "Teo", "who": "teo", "do": "wave"},
         {"at": "small", "who": "b1", "do": "pop"},
         {"at": "step", "who": "b2", "do": "pop"},
         {"at": "every", "who": "b3", "do": "pop"},
-        {"at": "step", "who": "robo", "do": "hop", "to": [420, 1170], "height": 80},
-        {"at": "every", "who": "robo", "do": "hop", "to": [590, 1090], "height": 80},
-        {"at": "day", "who": "robo", "do": "hop", "to": [760, 1010], "height": 80},
-        {"at": "end:day", "who": "robo", "do": "pose", "pose": "victory"}
+        {"at": "step", "who": "teo", "do": "hop", "to": [420, 1170], "height": 80},
+        {"at": "every", "who": "teo", "do": "hop", "to": [590, 1090], "height": 80},
+        {"at": "day", "who": "teo", "do": "hop", "to": [760, 1010], "height": 80},
+        {"at": "end:day", "who": "teo", "do": "pose", "pose": "victory"}
       ]
     },
     {
@@ -98,12 +98,12 @@
       "start": "Even",
       "decor": "night",
       "actors": {
-        "cat": {"character": "whiskers", "x": 540}
+        "noa": {"character": "noa", "x": 540}
       },
       "actions": [
-        {"at": "Whiskers", "who": "cat", "do": "emote", "emote": "music", "duration": 2.2},
-        {"at": "learns", "who": "cat", "do": "dance", "duration": 2.0},
-        {"at": "tricks", "who": "fx", "do": "sparkles", "actor": "cat"}
+        {"at": "Noa", "who": "noa", "do": "emote", "emote": "music", "duration": 2.2},
+        {"at": "learns", "who": "noa", "do": "dance", "duration": 2.0},
+        {"at": "tricks", "who": "fx", "do": "sparkles", "actor": "noa"}
       ]
     },
     {
@@ -134,16 +134,16 @@
         "nana": {"character": "nana", "x": 290, "size": 128},
         "lina": {"character": "lina", "x": 450, "size": 128, "speaks": true},
         "kofi": {"character": "kofi", "x": 615, "size": 128},
-        "robo": {"character": "robo", "x": 790, "size": 128},
-        "cat": {"character": "whiskers", "x": 950, "size": 128, "facing": -1}
+        "teo": {"character": "teo", "x": 790, "size": 128},
+        "noa": {"character": "noa", "x": 950, "size": 128, "facing": -1}
       },
       "actions": [
         {"at": "never", "who": "lina", "do": "pose", "pose": "victory"},
         {"at": "never", "who": "kofi", "do": "wave"},
         {"at": "never", "who": "nana", "do": "wave"},
         {"at": "late", "who": "max", "do": "pose", "pose": "happy"},
-        {"at": "late", "who": "robo", "do": "dance", "duration": 2.0},
-        {"at": "late", "who": "cat", "do": "dance", "duration": 2.0},
+        {"at": "late", "who": "teo", "do": "dance", "duration": 2.0},
+        {"at": "late", "who": "noa", "do": "dance", "duration": 2.0},
         {"at": "start", "who": "fx", "do": "confetti", "x": 540, "y": 600, "count": 60, "duration": 2.2}
       ]
     }

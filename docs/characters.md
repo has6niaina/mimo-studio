@@ -18,27 +18,29 @@ Give an actor a `character`:
 ```
 
 An actor without a `character` is played by the default one, `zak`. To change it, set `"character"` at the top of
-the scene file (for one video) or in `config.json` (for all of them); `"mimo"` follows the theme. An actor's `size` overrides the character's height, which is
+the scene file (for one video) or in `config.json` (for all of them). An actor's `size` overrides the character's height, which is
 150 × the character's own `size` by default.
 
 ```bash
 mimo characters                 # list the cast
-mimo character sheet robo       # a picture of robo in every pose and move
+mimo character sheet teo        # a picture of teo in every pose and move
 ```
 
 ## The built-in cast
 
-| name | what it shows |
-|---|---|
-| `mimo` | the house character; follows the theme (beanie in pop, hair in cave) |
-| `lina` | ponytail, T-shirt, trousers, lashes |
-| `max` | short hair, suit and tie, glasses |
-| `nana` | bun, dress, glasses, earrings |
-| `kofi` | afro, sport T-shirt and shorts, darker skin |
-| `tycoon` | top hat, mustache, black suit |
-| `whiskers` | a cat: **head pictures** for each expression on a drawn body |
-| `zak` | the **cartoon style**: black and white, messy hair, hands with fingers, big reactions |
-| `robo` | a robot drawn **only with pictures**: head expressions and every body part |
+Everybody is a doodle: a big round head, a small body, thin limbs that end in loops, and signs around the head that
+show the emotion (bolts for anger, rays for joy, swirls for doubt ...).
+
+| name | who | voice |
+|---|---|---|
+| `mimo`, `rubi`, `teo`, `violet` | round heads with a body coloured in yellow, red, teal or purple | young man, woman, man, girl |
+| `zak` | black and white, messy hair; the default character | man |
+| `lina` | a student with a braid | young woman |
+| `kofi` | a runner with curly hair and brown skin | young man |
+| `max`, `clara` | office people in a jacket, drawn with a thick pen | man, woman |
+| `ines` | long straight hair and a plain dress | woman |
+| `nana`, `tycoon` | a grandmother with a bun and glasses, an old man with a top hat and a mustache | old |
+| `noa`, `maya` | little explorers with a backpack; wild curls, or a sun hat | child |
 
 ## Make your own
 
@@ -101,14 +103,15 @@ drawn in a dark or light ink automatically, so faces stay readable in every them
 
 ### The cartoon style
 
-![Zak, the cartoon style](images/zak.jpg)
+![The cartoon style](images/zak.jpg)
 
 `"style": "cartoon"` draws the character from the front, with curved arms and legs, dot eyes, high brows and a wide
-mouth. It turns sideways to walk, run, push or sit. Start from `zak` and change what you like:
+mouth. It turns sideways to walk, run, push or sit. For example:
 
 ```json
 {
-  "base": "zak",
+  "style": "cartoon",
+  "hands": "fingers",
   "hair": {"style": "messy", "color": "#a5522a"},
   "top": {"style": "barrel", "color": "#ffd34d"},
   "shoes": "#d8433c"
@@ -118,6 +121,17 @@ mouth. It turns sideways to walk, run, push or sit. Start from `zak` and change 
 The cartoon face uses `brows`, `blush`, `glasses` and `mouth`; the other `face` keys are for the classic style. In a
 scene, a custom pose can choose the hands of any character with fingers: `{"base": "happy", "hand1": "point"}`
 (`relaxed`, `open`, `point` or `fist`; 1 is the near hand, 2 the far one).
+
+### The doodle style
+
+The built-in cast uses `"style": "doodle"`, `"hands": "loops"` and `"shoes": "none"`, with:
+
+- `top`: `scribble` (a bell coloured in with quick strokes), `smock` (a plain bell), `tee` or `jacket`; white unless you
+  give a `color`;
+- `hair`: `curly`, `strands`, `braid`, `fringe` or `topknot` (or any other hair); `hat`: also `sunhat`;
+- `face`: `oval_eyes`, `blush`, `glasses`, `lashes`, `mustache`; `accessories`: `tie`, `bow`, `backpack` (a colour).
+
+The poses `angry`, `victory`, `think`, `panic`, `rage`, `despair`, `shock` and `love` add their sign by themselves.
 
 ### Inside a scene file
 
@@ -195,9 +209,7 @@ each joint) so that parts join without gaps. Rounded ends hide the joints best. 
 together, and `thigh` and `shin` together. Parts on the far side are drawn slightly darker, and everything is
 mirrored when the character faces left.
 
-[`tools/make_sample_characters.py`](../tools/make_sample_characters.py) draws `whiskers` and `robo` with code and is a
-template for the sizes and orientations. You can just as well draw the parts in any image editor, or cut them from
-an illustration you own.
+Draw the parts in any image editor, or cut them from an illustration you own.
 
 ## Checking a character
 

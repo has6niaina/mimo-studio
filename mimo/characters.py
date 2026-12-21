@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from mimo import casting, figure
+from mimo import casting, doodle, figure, rig
 from mimo.paths import ROOT, config
 
 CHARACTERS_DIR = ROOT / "characters"
@@ -34,9 +34,9 @@ TOP_KEYS = {
 }  # fmt: skip
 BODY_KEYS = dict(head="head_k", torso="torso_k", neck="neck_k", arms="arm_k", legs="leg_k", shoulders="shoulder_w",
                  hips="hip_w", line="line_k", hands="hand_k", feet="foot_k")  # fmt: skip
-FACE_KEYS = {"shine", "brows", "blush", "lashes", "glasses", "beard", "mustache", "earrings", "mouth"}
-ACCESSORY_KEYS = {"tie", "bow"}
-COLOR_KEYS = {"skin", "line", "shoes", "blush", "beard", "mustache", "earrings", "mouth", "tie", "bow"}
+FACE_KEYS = {"shine", "brows", "blush", "lashes", "glasses", "beard", "mustache", "earrings", "mouth", "oval_eyes"}
+ACCESSORY_KEYS = {"tie", "bow", "backpack"}
+COLOR_KEYS = {"skin", "line", "shoes", "blush", "beard", "mustache", "earrings", "mouth", "tie", "bow", "backpack"}
 PROPORTIONS = ("head_k", "torso_k", "neck_k", "shoulder_w", "hip_w", "gloves", "shine", "brows")
 NONE = ("none", "no", None, False)
 
@@ -122,11 +122,13 @@ def flatten(spec: dict) -> dict:
         )
     if "top" in spec:
         style, color = _styled(spec["top"], (*figure.TOP_STYLES, "tunic"), "top", "tshirt")
-        look.update(shirt=None, top_style=None, tunic=None)
+        look.update(shirt=None, top_style=None, tunic=None, doodle_top=None)
         if style == "tunic":
             look["tunic"] = color or (224, 152, 62)
         elif style == "barrel":  # hollow: the skin colour unless it has its own
             look.update(top_style=style, barrel=color)
+        elif style in doodle.TOPS:  # white unless it has a colour
+            look.update(top_style=style, doodle_top=color)
         elif style != "none":
             look.update(shirt=color or (240, 240, 236), top_style=style)
     if "bottom" in spec:
@@ -138,15 +140,16 @@ def flatten(spec: dict) -> dict:
         shoes = spec["shoes"]
         look["shoes"] = None if shoes in NONE else True if shoes == "line" else parse_color(shoes, "shoes")
     if "hands" in spec:
-        if spec["hands"] not in ("fingers", "gloves", "dots"):
-            raise CharacterError(f'hands: use "fingers", "gloves" or "dots", got {spec["hands"]!r}')
+        if spec["hands"] not in ("fingers", "gloves", "dots", "loops"):
+            raise CharacterError(f'hands: use "fingers", "gloves", "dots" or "loops", got {spec["hands"]!r}')
         look["fingers"] = spec["hands"] == "fingers"
         look["gloves"] = spec["hands"] == "gloves"
     if "style" in spec:
-        if spec["style"] not in ("classic", "cartoon"):
-            raise CharacterError(f'style: use "classic" or "cartoon", got {spec["style"]!r}')
-        look["cartoon"] = spec["style"] == "cartoon"
-        look["arm_out"] = 0.19 if look["cartoon"] else 0.0
+        if spec["style"] not in ("classic", "cartoon", "doodle"):
+            raise CharacterError(f'style: use "classic", "cartoon" or "doodle", got {spec["style"]!r}')
+        look["doodle"] = spec["style"] == "doodle"
+        look["cartoon"] = spec["style"] != "classic"  # doodles are cartoons too: front view, curved limbs
+        look["arm_out"] = {"classic": 0.0, "cartoon": 0.19, "doodle": 0.3}[spec["style"]]
     if "shadow" in spec:
         look["shadow"] = bool(spec["shadow"])
     for group, keys in (("face", FACE_KEYS), ("accessories", ACCESSORY_KEYS)):
@@ -330,7 +333,7 @@ def cast_of(spec: dict, project_dir) -> dict:
 SHEET_POSES = (
     "neutral", "happy", "sad", "angry", "surprised", "scared", "think", "laugh", "cry", "point", "point_up",
     "present", "shrug", "victory", "hands_on_hips", "arms_crossed", "facepalm", "tired", "push", "carry", "crouch",
-    "sit", "kneel", "leap", "hello", "panic",
+    "sit", "kneel", "leap", "hello", "panic", "rage", "despair", "shock", "love",
 )  # fmt: skip
 SHEET_MOVES = (
     ("walk", (0.15, 0.35, 0.55), {"to": 700}), ("run", (0.12, 0.3), {"to": 800}), ("jump", (0.1, 0.35, 0.6), {}),
@@ -406,6 +409,12 @@ def portrait(character: Character, size: int = 320):
 
     k = character.size
     camera = {"center": [540, 1250 - 150 * k * 1.78], "zoom": (1.5 if k <= 1 else 1.2) / k}
+    look = character.look_for(themes.get("pop"))
+    if look.get("doodle"):  # the whole character, from the hat to the feet
+        joints = rig.place(rig.NEUTRAL, 150 * k, 540, 1250, 1, look)
+        room = 1.95 if look.get("hat") else 1.45
+        top = joints["head"][1] - room * rig.HEAD_R * 150 * k * look.get("head_k", 1.0)
+        camera = {"center": [540, (1262 + top) / 2], "zoom": 590 / (1262 - top)}
     spec = {"start": 0, "decor": "studio", "camera": camera,
             "actors": {"a": {"character": character.name, "x": 540, "pose": "hello", "idle": False}}}  # fmt: skip
     scene = Scene(

@@ -4,7 +4,7 @@ The Mimo Studio code is under the MIT License (see `LICENSE`). The items below h
 
 | item | author | license | where |
 |---|---|---|---|
-| Built-in characters, including the `whiskers` and `robo` pictures | Mimo Studio (drawn with code by `tools/make_sample_characters.py`) | MIT, like the code | `characters/` |
+| Built-in characters | Mimo Studio (drawn with code) | MIT, like the code | `characters/` |
 | "Interface Sounds" 1.0 sound effects | Kenney (kenney.nl) | CC0 1.0, public domain | `sounds/` (original license: `sounds/LICENSE-kenney.txt`) |
 | Comic Neue font | Craig Rozynski and Hrant Papazian | SIL Open Font License 1.1 | downloaded into `fonts/` by `install.py` or `mimo fonts install latin` when needed; not in the repository |
 | Noto Sans fonts | Google and contributors | SIL Open Font License 1.1 | downloaded into `fonts/` by `mimo fonts install <script>`; not in the repository |

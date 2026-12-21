@@ -3,7 +3,7 @@
 import pytest
 from PIL import Image
 
-from mimo import cartoon, characters, encode, figure, languages, poses, rig, schema, themes
+from mimo import cartoon, characters, doodle, encode, figure, languages, poses, rig, schema, themes
 from mimo.scene import Scene
 from mimo.timing import Clock
 
@@ -28,7 +28,7 @@ def test_every_builtin_character_draws_in_every_theme(name, theme):
     assert draw(scene_with(name, theme)).getbbox()
 
 
-@pytest.mark.parametrize("name", ["lina", "robo", "whiskers", "zak"])
+@pytest.mark.parametrize("name", ["lina", "clara", "noa", "zak"])
 @pytest.mark.parametrize("move", MOVES)
 def test_characters_play_every_move(name, move):
     scene = scene_with(name, actions=[{"at": 0.0, "who": "a", "do": move, "to": 700}])
@@ -37,7 +37,7 @@ def test_characters_play_every_move(name, move):
 
 
 def test_mimo_follows_the_theme():
-    mimo = characters.find("mimo")
+    mimo = characters.find("house", {"house": {"base": "mimo"}})
     assert mimo.look_for(themes.get("pop"))["hat"] == themes.get("pop").look["hat"]
     assert "hat" not in mimo.look_for(themes.get("cave"))
 
@@ -49,7 +49,7 @@ def test_inline_character_inherits_and_overrides():
     assert boss.size == 1.2
     assert look["hat_style"] == "tophat" and look["hat"] == (17, 17, 17)
     assert "hair" not in look
-    assert look["top_style"] == "suit"  # from max
+    assert look["top_style"] == "jacket"  # from max
 
 
 def test_size_of_a_character_sets_the_actor_size():
@@ -111,15 +111,15 @@ def test_head_images_follow_the_expression():
 
 def test_face_stays_readable_on_any_skin():
     chalk = themes.get("chalk")
-    lina = characters.find("lina").look_for(chalk)
-    ink = figure._Ink(None, lina, 150, 6, chalk.fig_color, lina["skin"], 0, 1)
+    light = characters.find("light", {"light": {"base": "lina", "skin": "#f8dcc4"}}).look_for(chalk)
+    ink = figure._Ink(None, light, 150, 6, chalk.fig_color, light["skin"], 0, 1)
     assert ink.face != chalk.fig_color  # white chalk lines would vanish on light skin
 
 
 def test_validator_checks_characters():
-    spec = {"text": "hello there", "scenes": [{"start": 0, "actors": {"a": {"character": "robbo"}}}]}
+    spec = {"text": "hello there", "scenes": [{"start": 0, "actors": {"a": {"character": "clarra"}}}]}
     messages = " ".join(i.message for i in schema.validate(spec))
-    assert "robo" in messages
+    assert "clara" in messages
 
 
 def test_model_sheet(tmp_path):
@@ -180,3 +180,32 @@ def test_default_character(monkeypatch):
 def test_unknown_default_character_is_reported():
     issues = schema.validate({"character": "zack", "text": "hi", "scenes": [{"start": 0}]})
     assert any(i.where == "character" and "'zak'" in i.message for i in issues)
+
+
+# ----------------------------------------------------------------------------- doodle style
+
+
+def test_the_whole_cast_is_drawn_in_the_same_style():
+    assert not {"robo", "whiskers"} & set(characters.builtin_names())
+    for name in characters.builtin_names():
+        if not name.startswith("my-"):
+            assert characters.find(name).look_for(themes.get("cinema"))["doodle"], name
+
+
+@pytest.mark.parametrize("pose", ["angry", "victory", "think", "rage", "despair", "shock", "panic", "love"])
+def test_emotions_show_a_sign_until_an_emote_replaces_it(pose):
+    actor = {"character": "mimo", "x": 540, "pose": pose, "idle": False}
+    spec = {"start": 0, "decor": "studio", "actors": {"a": actor}, "actions": []}
+    with_sign, plain = (dict(spec, actors={"a": dict(actor, pose=p)}) for p in (pose, {"base": pose, "marks": ""}))
+    pictures = []
+    for one in (with_sign, plain):
+        scene = Scene(one, Clock([], 3.0), 0, 0.0, themes.get("pop"), languages.get("en"),
+                      cast={"mimo": characters.find("mimo")})  # fmt: skip
+        pictures.append(draw(scene))
+    assert pictures[0].tobytes() != pictures[1].tobytes()
+
+
+def test_colouring_strokes_stay_in_the_shape():
+    shape = doodle._outline("scribble", 0.74)
+    across, up = zip(*doodle._hatch(shape, 0.06, 5))
+    assert max(map(abs, across)) < 0.46 and -0.3 < min(up) and max(up) < 0.8

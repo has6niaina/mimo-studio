@@ -1,0 +1,36 @@
+{
+  "name": "Violet",
+  "description": "A dreamy girl with a purple body and a scarf.",
+  "voice": {
+    "gender": "female",
+    "age": "young"
+  },
+  "size": 1.08,
+  "style": "doodle",
+  "body": {
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
+  },
+  "hair": "none",
+  "hat": "none",
+  "top": {
+    "style": "scribble",
+    "color": "#a65fe0"
+  },
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
+  "face": {
+    "blush": "#f29ab0"
+  },
+  "accessories": {
+    "tie": "#ffbe3d"
+  },
+  "shadow": true
+}

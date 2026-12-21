@@ -143,7 +143,7 @@ The full reference is in **[docs/scene-format.md](docs/scene-format.md)**. Bigge
 | [one-percent-rule-en](examples/one-percent-rule-en/scene.json) | English | chalk | 17 s |
 | [one-percent-rule-fr](examples/one-percent-rule-fr/scene.json) | French | chalk | 21 s |
 | [one-percent-rule-es](examples/one-percent-rule-es/scene.json) | Spanish | chalk | 22 s |
-| [characters-en](examples/characters-en/scene.json) | English | pop: the whole cast, drawn and picture characters | 22 s |
+| [characters-en](examples/characters-en/scene.json) | English | pop: most of the cast | 22 s |
 | [showcase-en](examples/showcase-en/scene.json) | English | pop: lip sync, emotes, dance, fall, effects, transitions | 20 s |
 | [millionaire-before-30-fr](examples/millionaire-before-30-fr/scene.json) | French | pop, one decor per scene | 41 s |
 
@@ -152,7 +152,7 @@ The full reference is in **[docs/scene-format.md](docs/scene-format.md)**. Bigge
 ![The built-in cast](docs/images/characters.jpg)
 
 ```json
-"actors": {"lina": {"character": "lina", "x": 300}, "robo": {"character": "robo", "x": 760, "facing": -1}}
+"actors": {"lina": {"character": "lina", "x": 300}, "teo": {"character": "teo", "x": 760, "facing": -1}}
 ```
 
 ```bash

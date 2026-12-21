@@ -1,35 +1,33 @@
 {
   "name": "Max",
-  "description": "An office worker in a suit, with glasses.",
-  "voice": {"gender": "male", "age": "adult"},
-  "size": 1.05,
+  "description": "An office worker in a jacket, drawn with a thick pen.",
+  "voice": {
+    "gender": "male",
+    "age": "adult"
+  },
+  "size": 1.14,
+  "style": "doodle",
   "body": {
-    "head": 1.1,
-    "torso": 0.95,
-    "neck": 0.35,
-    "shoulders": 0.22,
-    "hips": 0.09
+    "head": 1.55,
+    "torso": 0.82,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.7,
+    "shoulders": 0.27,
+    "hips": 0.14,
+    "line": 1.25
   },
-  "skin": "#f1d0b0",
-  "hair": {
-    "style": "short",
-    "color": "#2e2a2a"
-  },
-  "top": {
-    "style": "suit",
-    "color": "#33456e"
-  },
+  "hair": "none",
+  "hat": "none",
+  "top": "jacket",
   "bottom": {
     "style": "pants",
-    "color": "#33456e"
+    "color": "#ffffff"
   },
-  "shoes": "#2a2224",
-  "hands": "gloves",
-  "face": {
-    "glasses": "#222226",
-    "shine": true
-  },
+  "shoes": "none",
+  "hands": "loops",
   "accessories": {
-    "tie": "#d8433c"
-  }
+    "tie": "#3f7fd0"
+  },
+  "shadow": true
 }

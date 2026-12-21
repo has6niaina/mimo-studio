@@ -1,0 +1,37 @@
+{
+  "name": "Noa",
+  "description": "An adventurous little boy with wild curls and a backpack.",
+  "voice": {
+    "gender": "male",
+    "age": "child"
+  },
+  "size": 0.98,
+  "style": "doodle",
+  "body": {
+    "head": 1.75,
+    "torso": 0.66,
+    "neck": 0.0,
+    "arms": 0.8,
+    "legs": 0.66,
+    "shoulders": 0.19,
+    "hips": 0.13,
+    "line": 0.75
+  },
+  "hair": "curly",
+  "hat": "none",
+  "top": "tee",
+  "bottom": {
+    "style": "shorts",
+    "color": "#ffffff"
+  },
+  "shoes": "none",
+  "hands": "loops",
+  "face": {
+    "oval_eyes": true,
+    "blush": "#f29ab0"
+  },
+  "accessories": {
+    "backpack": "#ffd58a"
+  },
+  "shadow": true
+}

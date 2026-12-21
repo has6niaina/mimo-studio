@@ -1,31 +1,37 @@
 {
   "name": "Nana",
-  "description": "A wise grandmother with a bun and pearl earrings.",
-  "voice": {"gender": "female", "age": "old"},
-  "size": 0.92,
+  "description": "A wise grandmother with a grey bun and round glasses.",
+  "voice": {
+    "gender": "female",
+    "age": "old"
+  },
+  "size": 1.02,
+  "style": "doodle",
   "body": {
-    "head": 1.15,
-    "torso": 0.85,
-    "neck": 0.3,
-    "shoulders": 0.18,
-    "hips": 0.1
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
   },
-  "skin": "#f6dccb",
   "hair": {
-    "style": "bun",
-    "color": "#c9c7cc"
+    "style": "topknot",
+    "color": "#d9d9de"
   },
+  "hat": "none",
   "top": {
-    "style": "dress",
-    "color": "#8c5bb0"
+    "style": "scribble",
+    "color": "#7d86d9"
   },
   "bottom": "none",
-  "shoes": "#5a3d2b",
-  "hands": "gloves",
+  "shoes": "none",
+  "hands": "loops",
   "face": {
-    "glasses": "#7a5a3a",
-    "blush": "#f0a8a8",
-    "earrings": "#fbf6ee",
-    "shine": true
-  }
+    "glasses": true,
+    "blush": "#f29ab0"
+  },
+  "shadow": true
 }

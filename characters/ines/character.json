@@ -1,0 +1,27 @@
+{
+  "name": "Ines",
+  "description": "A quiet woman with long straight hair and a plain dress.",
+  "voice": {
+    "gender": "female",
+    "age": "adult"
+  },
+  "size": 1.12,
+  "style": "doodle",
+  "body": {
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 1.05
+  },
+  "hair": "fringe",
+  "hat": "none",
+  "top": "smock",
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
+  "shadow": true
+}

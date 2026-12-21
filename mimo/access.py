@@ -36,7 +36,11 @@ class Access:
     """One code, and the devices that gave it."""
 
     def __init__(self, code: str | None = None):
-        self.code = code or "-".join("".join(secrets.choice(LETTERS) for _ in range(5)) for _ in range(4))
+        if code and len(code) < 16:
+            raise ValueError("the access code needs at least 16 characters")
+        self.code = (code or "").strip().lower() or "-".join(
+            "".join(secrets.choice(LETTERS) for _ in range(5)) for _ in range(4)
+        )
         self._devices: dict[str, float] = {}
         self._wrong: list[float] = []
         self._lock = threading.Lock()

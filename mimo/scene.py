@@ -550,9 +550,11 @@ class Scene:
             if st["visible"]:
                 if self.look_of(name).get("shadow"):
                     x = st["x"] + st["dx"]
-                    cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow_color)
+                    cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow_color,
+                                        0.5 if self.look_of(name).get("doodle") else 0.8)  # fmt: skip
+                pose = dict(st["pose"], marks="") if st["emotes"] else st["pose"]  # one sign at a time
                 figure.draw(
-                    actor_pen, st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
+                    actor_pen, pose, st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
                     width=6 * st["S"] / 150 * theme.fig_width, color=theme.fig_color, seed=50 + i * 20,
                     fill_head=theme.head_fill, look=self.look_of(name),
                 )  # fmt: skip

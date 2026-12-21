@@ -1,33 +1,37 @@
 {
   "name": "Lina",
-  "description": "A curious student with a ponytail.",
-  "voice": {"gender": "female", "age": "young"},
-  "size": 0.95,
+  "description": "A curious student with a braid.",
+  "voice": {
+    "gender": "female",
+    "age": "young"
+  },
+  "size": 1.08,
+  "style": "doodle",
   "body": {
-    "head": 1.18,
-    "torso": 0.86,
-    "neck": 0.35,
-    "shoulders": 0.18,
-    "hips": 0.09
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
   },
-  "skin": "#f8dcc4",
   "hair": {
-    "style": "ponytail",
-    "color": "#6b4226"
+    "style": "braid",
+    "color": "#b9794f"
   },
+  "hat": "none",
   "top": {
-    "style": "tshirt",
-    "color": "#ef6f8e"
+    "style": "scribble",
+    "color": "#ff7fa3"
   },
-  "bottom": {
-    "style": "pants",
-    "color": "#3f5b9e"
-  },
-  "shoes": "#f4f4f0",
-  "hands": "gloves",
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
   "face": {
-    "shine": true,
-    "lashes": true,
-    "blush": "#f4a6a0"
-  }
+    "blush": "#f29ab0",
+    "oval_eyes": true
+  },
+  "shadow": true
 }

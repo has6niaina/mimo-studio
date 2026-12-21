@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import mimetypes
+import os
 import re
 import subprocess
 import sys
@@ -45,7 +46,22 @@ from mimo.mcp_server import Studio, ToolError
 
 PAGE = Path(__file__).with_name("studio.html")  # the step by step studio, for chat assistants
 CHAT_PAGE = Path(__file__).with_name("chat.html")
-FIRST_FACES = ("zak", "lina", "mimo")  # shown before the others
+FIRST_FACES = (
+    "mimo",
+    "rubi",
+    "teo",
+    "violet",
+    "zak",
+    "lina",
+    "kofi",
+    "nana",
+    "max",
+    "clara",
+    "ines",
+    "tycoon",
+    "noa",
+    "maya",
+)  # shown before the others
 SERVED = {".jpg", ".jpeg", ".png", ".mp4", ".webm", ".json"}
 CHAT_APPS = {
     "ChatGPT": "https://chatgpt.com/",
@@ -249,7 +265,9 @@ class Handler(BaseHTTPRequestHandler):
                 path = self.studio.scene_path(query.get("project", ""))
                 self._json({"text": path.read_text(encoding="utf-8"), "example": "examples" in path.parts})
             elif url.path == "/api/start":
-                names = sorted(characters.builtin_names(), key=lambda n: (n not in FIRST_FACES, n))
+                names = sorted(
+                    characters.builtin_names(), key=lambda n: (FIRST_FACES.index(n) if n in FIRST_FACES else -1, n)
+                )
                 people = [
                     {"name": n, "title": characters.find(n).title, "mine": n.startswith(uploads.MINE)} for n in names
                 ]
@@ -580,7 +598,8 @@ def make_server(
 
 def serve(port: int = 8765, open_browser: bool = True, studio: Studio | None = None, online: bool = False):
     """Run the studio until Ctrl-C; ``online`` lets other devices in, with a code, through a tunnel."""
-    code = access.Access() if online else None
+    # MIMO_ACCESS_CODE keeps the same code from one start to the next.
+    code = access.Access(os.environ.get("MIMO_ACCESS_CODE")) if online else None
     try:
         httpd = make_server(port, studio, code=code)
     except OSError as exc:

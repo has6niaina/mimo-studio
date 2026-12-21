@@ -1,0 +1,30 @@
+{
+  "name": "Clara",
+  "description": "A confident boss with a bun, drawn with a thick pen.",
+  "voice": {
+    "gender": "female",
+    "age": "adult"
+  },
+  "size": 1.12,
+  "style": "doodle",
+  "body": {
+    "head": 1.55,
+    "torso": 0.82,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.7,
+    "shoulders": 0.27,
+    "hips": 0.14,
+    "line": 1.25
+  },
+  "hair": "topknot",
+  "hat": "none",
+  "top": "jacket",
+  "bottom": {
+    "style": "pants",
+    "color": "#ffffff"
+  },
+  "shoes": "none",
+  "hands": "loops",
+  "shadow": true
+}

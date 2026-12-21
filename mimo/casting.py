@@ -46,7 +46,8 @@ ACTING = {
     ("old", "male"): (-8, -14), ("old", "female"): (-22, -14),
 }  # fmt: skip
 FILTERS = {
-    "old": "vibrato=f=5.3:d=0.09,tremolo=f=4.7:d=0.14,lowpass=f=6800",
+    # vibrato comes last: its first samples can be invalid, and a lowpass after it would spread them to the whole line
+    "old": "lowpass=f=6800,tremolo=f=4.7:d=0.14,vibrato=f=5.3:d=0.09",
     "robot": "flanger=delay=4:depth=1:regen=45:speed=0.4,acrusher=bits=9:mix=0.35:mode=log",
 }
 

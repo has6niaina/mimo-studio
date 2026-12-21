@@ -1,26 +1,27 @@
 {
   "name": "Zak",
-  "description": "A black and white cartoon stickman: messy hair, real hands and big reactions.",
-  "voice": {"gender": "male", "age": "adult"},
-  "size": 0.88,
-  "style": "cartoon",
+  "description": "A black and white joker with messy hair and big reactions.",
+  "voice": {
+    "gender": "male",
+    "age": "adult"
+  },
+  "size": 1.14,
+  "style": "doodle",
   "body": {
-    "head": 1.7,
-    "torso": 0.95,
-    "neck": 0.8,
-    "arms": 1.08,
-    "legs": 1.0,
-    "shoulders": 0.18,
-    "hips": 0.14,
-    "line": 1.0,
-    "hands": 1.0,
-    "feet": 1.75
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
   },
   "hair": "messy",
   "hat": "none",
-  "top": "barrel",
+  "top": "smock",
   "bottom": "none",
-  "shoes": "line",
-  "hands": "fingers",
+  "shoes": "none",
+  "hands": "loops",
   "shadow": true
 }

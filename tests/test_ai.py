@@ -35,7 +35,7 @@ SCENE = {
 
 def test_reference_lists_the_whole_vocabulary():
     text = guide.reference()
-    for name in [*poses.NAMES, *props.BUILDERS, "lina", "whiskers", "celebrate", "confetti", "punch"]:
+    for name in [*poses.NAMES, *props.BUILDERS, "lina", "noa", "celebrate", "confetti", "punch"]:
         assert name in text, name
 
 
@@ -203,7 +203,7 @@ def test_web_page_and_info(studio_url):
     assert status == 200 and b"Mimo Studio" in page and b"{{version}}" not in page
     status, body = _request(studio_url + "/api/info")
     info = json.loads(body)
-    assert any(c["name"] == "robo" for c in info["characters"]) and "ChatGPT" in info["chat_apps"]
+    assert any(c["name"] == "clara" for c in info["characters"]) and "ChatGPT" in info["chat_apps"]
 
 
 def test_web_import_save_and_preview(studio_url):

@@ -77,6 +77,7 @@ def synth_lines(lines: list[dict], out_dir) -> dict:
         raw = subprocess.run([*cmd, "-ar", str(RATE), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True)
         mp3.unlink()
         sound = np.frombuffer(raw.stdout, np.float32).copy()
+        sound[~(np.abs(sound) < 4)] = 0  # invalid samples
         loud = np.abs(sound) > 0.02
         level = float(np.sqrt((sound[loud] ** 2).mean())) if loud.any() else 0.1
         sound = np.clip(sound * min(4.0, 0.12 / level), -0.98, 0.98)

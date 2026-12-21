@@ -123,7 +123,7 @@ Other themes ignore `decor` and `backdrop`, so one file renders in every theme: 
 "actors": {"mimo": {"x": 380, "facing": 1, "pose": "neutral", "size": 150, "ground": 1250, "hidden": false}}
 ```
 
-`character` picks who plays the actor: `lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`, `zak`, or your own (see
+`character` picks who plays the actor: `zak`, `lina`, `max`, `nana`, `noa` ..., or your own (see
 **[characters.md](characters.md)**); without it, the default character plays the actor. `facing` is `1` (right) or `-1`
 (left). Actors are alive on their own: they breathe, blink every few seconds, and the
 `speaker` moves its mouth with the voice. `"idle": false` stops the breathing, `"blink": false` the blinking, and

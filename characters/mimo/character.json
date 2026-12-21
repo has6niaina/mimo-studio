@@ -1,6 +1,30 @@
 {
   "name": "Mimo",
-  "description": "The house character. He changes with the theme: beanie in pop, hair in cave.",
-  "voice": {"gender": "male", "age": "young"},
-  "base": "mimo"
+  "description": "The house character: a round head and a sunny yellow body.",
+  "voice": {
+    "gender": "male",
+    "age": "young"
+  },
+  "size": 1.12,
+  "style": "doodle",
+  "body": {
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
+  },
+  "hair": "none",
+  "hat": "none",
+  "top": {
+    "style": "scribble",
+    "color": "#ffbe3d"
+  },
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
+  "shadow": true
 }

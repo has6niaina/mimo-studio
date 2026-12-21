@@ -58,8 +58,8 @@ Spanish, and a 41-second French video with one decor per scene).
 - Arabic, Hebrew and Indic scripts need FriBiDi; `mimo check` warns when it is missing.
 - Set `"speaker"` to the narrating actor so its mouth follows the voice (or `"speaks": true` on the actor who is
   quoted in a scene).
-- Cast the story: `mimo characters` lists who can play (`lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`, `zak`
-  ...). Give each role a `"character"` and keep the same character for the same person in every scene.
+- Cast the story: `mimo characters` lists who can play (`zak`, `mimo`, `rubi`, `teo`, `lina`, `max`, `clara`,
+  `nana`, `noa` ...). Give each role a `"character"` and keep the same character for the same person in every scene.
 - When the user describes or brings their own character, create it (`mimo character new <name> --base lina`), fill
   `character.json` from [docs/characters.md](docs/characters.md), and check `mimo character sheet <name>` before
   using it. Pictures they provide go next to `character.json` under `images`; read each picture first.

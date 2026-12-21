@@ -1,0 +1,30 @@
+{
+  "name": "Teo",
+  "description": "A calm, a bit worried thinker with a teal body.",
+  "voice": {
+    "gender": "male",
+    "age": "adult"
+  },
+  "size": 1.14,
+  "style": "doodle",
+  "body": {
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
+  },
+  "hair": "none",
+  "hat": "none",
+  "top": {
+    "style": "scribble",
+    "color": "#25c4b4"
+  },
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
+  "shadow": true
+}

@@ -100,9 +100,9 @@ def test_structure_makes_a_sloppy_scene_valid(tmp_path):
 
 def test_structure_keeps_to_the_chosen_cast_and_leaves_the_input_alone():
     before = json.dumps(SLOPPY)
-    spec = repair.structure(SLOPPY, ["robo", "nana"], "pop")
+    spec = repair.structure(SLOPPY, ["clara", "nana"], "pop")
     used = {a["character"] for s in spec["scenes"] for a in s["actors"].values()}
-    assert used == {"robo", "nana"} and spec["theme"] == "pop"
+    assert used == {"clara", "nana"} and spec["theme"] == "pop"
     assert spec["scenes"][0]["actors"]["lina"]["character"] == spec["scenes"][1]["actors"]["lina"]["character"]
     assert all("backdrop" not in s for s in spec["scenes"])
     assert json.dumps(SLOPPY) == before
@@ -334,12 +334,14 @@ def _talk(*who):
 
 
 def test_every_character_has_a_voice_of_its_age_and_gender():
-    lines = {line["who"]: line["voice"] for line in _talk("nana", "tycoon", "lina", "max", "whiskers", "robo")}
-    assert len({v.name for v in lines.values()}) == 7  # nobody shares a voice
+    lines = {line["who"]: line["voice"] for line in _talk("nana", "tycoon", "lina", "max", "noa")}
+    assert len({v.name for v in lines.values()}) == 6  # nobody shares a voice
     women = set(casting.pool(languages.get("fr"), "female"))
     assert lines["nana"].name in women and lines["lina"].name in women and lines["max"].name not in women
     assert lines["nana"].rate < 0 and "vibrato" in lines["nana"].filter and lines["tycoon"].rate < 0
-    assert lines["whiskers"].name == "fr-FR-EloiseNeural" and "flanger" in lines["robo"].filter
+    assert lines["noa"].name == "fr-FR-EloiseNeural"
+    robot = casting.choose({"gender": "male", "age": "adult", "effect": "robot"}, languages.get("fr"), set())
+    assert "flanger" in robot.filter
     assert lines["lina"].filter == "" and lines["narrator"].pitch == 0
 
 

@@ -124,10 +124,10 @@ def draw_barrel(ink, joints, up, across):
     pen.line([neck, joints["head"]], width, ink.color, amp=0.3, seed=ink.seed + 4)
 
 
-def draw_shadow(pen, x, ground, s, lift, color):
+def draw_shadow(pen, x, ground, s, lift, color, half: float = 0.8):
     """A flat shadow on the ground, smaller when the character is in the air."""
     k = 1 / (1 + max(0.0, lift) / (0.8 * s))
-    ra, rb = 0.8 * s * k, 0.06 * s * k
+    ra, rb = half * s * k, 0.06 * s * k
     pts = [(x + ra * math.cos(i * math.pi / 20), ground + rb * math.sin(i * math.pi / 20)) for i in range(40)]
     pen.poly_fill(pts, color)
 

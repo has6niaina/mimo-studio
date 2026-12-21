@@ -6,7 +6,7 @@ mimo studio
 
 This opens `http://127.0.0.1:8765`: a chat that makes videos. Pick one or several characters, tell your idea, and the
 video arrives in the conversation. If the idea is not clear, it asks one question. Then ask for changes in the same
-chat ("shorter", "replace the cat with a robot", "a sadder ending"): every version is kept.
+chat ("shorter", "replace Max with Clara", "a sadder ending"): every version is kept.
 
 Under the message box you add pictures and choose the characters (up to 4), the style, the length and the voices. The buttons remember
 your last choice.
@@ -29,7 +29,7 @@ misspelled pose): Mimo mends them by itself (`mimo/repair.py`).
 ## Voices
 
 By default every character speaks with a voice of its own, chosen from its gender and age: Nana sounds like an old
-woman, Whiskers like a child, Robo like a robot, and the narrator tells the rest. Microsoft's free voices have
+woman, Noa like a child, and the narrator tells the rest. Microsoft's free voices have
 children and adults only, so old age is acted: slower, lower, with a slight tremble. You can also choose one narrator,
 a man or a woman, who reads everything.
 

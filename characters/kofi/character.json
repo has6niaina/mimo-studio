@@ -1,32 +1,38 @@
 {
   "name": "Kofi",
-  "description": "A sporty, cheerful runner.",
-  "voice": {"gender": "male", "age": "young"},
-  "size": 1.02,
+  "description": "A sporty, cheerful runner with curly hair.",
+  "voice": {
+    "gender": "male",
+    "age": "young"
+  },
+  "size": 1.12,
+  "style": "doodle",
   "body": {
-    "head": 1.12,
-    "torso": 0.9,
-    "neck": 0.35,
-    "shoulders": 0.21,
-    "hips": 0.09,
-    "legs": 1.05
+    "head": 1.62,
+    "torso": 0.74,
+    "neck": 0.0,
+    "arms": 0.88,
+    "legs": 0.62,
+    "shoulders": 0.2,
+    "hips": 0.13,
+    "line": 0.85
   },
-  "skin": "#8a5a3c",
+  "skin": "#a8714b",
   "hair": {
-    "style": "afro",
-    "color": "#1f1a18"
+    "style": "curly",
+    "color": "#4a3a34"
   },
+  "hat": "none",
   "top": {
-    "style": "tshirt",
-    "color": "#3fae6a"
+    "style": "scribble",
+    "color": "#35b56a"
   },
-  "bottom": {
-    "style": "shorts",
-    "color": "#2b2f3a"
-  },
-  "shoes": "#f05a3c",
-  "hands": "gloves",
+  "bottom": "none",
+  "shoes": "none",
+  "hands": "loops",
   "face": {
-    "shine": true
-  }
+    "oval_eyes": true,
+    "mouth": "#fff4ee"
+  },
+  "shadow": true
 }

@@ -38,6 +38,7 @@ NEUTRAL = dict(
     tears=0.0,
     eyes="dot",  # "dot", "wide", "closed" or "blink"
     squash=0.0,
+    marks="",  # signs around the head of a doodle: "bolts", "rays", "swirls" ... (see mimo.doodle)
     stride=0.0,  # 1 while walking or running: cartoon characters turn sideways
     hand1="relaxed",  # "relaxed", "open", "point" or "fist" (characters with fingers)
     hand2="relaxed",
