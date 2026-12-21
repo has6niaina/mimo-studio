@@ -327,6 +327,7 @@ const store = {
 let lang = store.get("lang", (navigator.language || "en").startsWith("fr") ? "fr" : "en");
 let W = WORDS[lang];
 const prefs = { cast: [], theme: "cinema", seconds: 30, voice: "auto", nobody: false, brain: null, painter: "auto", ...store.get("prefs", {}) };
+prefs.nobody = false;  // a choice for one video, not a habit
 if (!store.get("voices", false)) { prefs.voice = "auto"; store.set("voices", true); }  // every character now has its own
 let cast = [], themes = [], brains = [], painters = [], tasks = {}, attached = [], hasCapcut = false, remote = false, current = null, shown = "", polling = null, higgs = null, asked = {};
 
