@@ -7,12 +7,15 @@ from a ``character.json`` file.
 Body
     ``head_k``, ``torso_k``, ``neck_k``, ``arm_k``, ``leg_k`` (sizes and lengths, 1.0 = classic),
     ``shoulder_w`` and ``hip_w`` (half-widths in figure units), ``line`` (line colour), ``line_k``
-    (line width), ``skin`` (head and hand colour), ``gloves`` (round outlined hands).
+    (line width), ``skin`` (head and hand colour), ``gloves`` (round outlined hands), ``fingers``
+    (real hands, ``hand_k`` their size), ``foot_k`` (shoe size), ``cartoon`` (front view, curved limbs
+    and a bold face, see :mod:`mimo.cartoon`).
 Hair and hat
-    ``hair`` (True or a colour) with ``hair_style``: spiky, short, long, ponytail, bun, afro, curl
-    or none; ``hat`` (colour) with ``hat_style``: beanie, cap, tophat or crown; ``bow`` (colour).
+    ``hair`` (True or a colour) with ``hair_style``: spiky, short, long, ponytail, bun, afro, curl,
+    messy or none; ``hat`` (colour) with ``hat_style``: beanie, cap, tophat or crown; ``bow`` (colour).
 Clothes
-    ``shirt`` (colour) with ``top_style``: tshirt, longsleeve, dress or suit; ``tie``; ``tunic``
+    ``shirt`` (colour) with ``top_style``: tshirt, longsleeve, dress, suit or
+    barrel (a hollow body, ``barrel`` its colour); ``tie``; ``tunic``
     with ``spots``; ``pants`` (colour) with ``bottom_style``: shorts, pants or skirt; ``shoes``.
 Face
     ``brows`` (default True), ``shine`` (eye highlight), ``lashes``, ``blush``, ``glasses``,
@@ -30,8 +33,10 @@ from __future__ import annotations
 
 import math
 
+from mimo import cartoon
 from mimo.pen import circle
 from mimo.rig import HEAD_R, place
+from mimo.shapes import mix, quad, unit
 
 MOUTH = (74, 30, 34)
 TONGUE = (236, 112, 110)
@@ -42,18 +47,13 @@ GOLD = (246, 196, 64)
 HAIR = (70, 46, 34)
 FAR_SHADE = 0.82  # brightness of image limbs on the far side
 
-HAIR_STYLES = ("spiky", "short", "long", "ponytail", "bun", "afro", "curl", "none")
+HAIR_STYLES = ("spiky", "short", "long", "ponytail", "bun", "afro", "curl", "messy", "none")
 HAT_STYLES = ("beanie", "cap", "tophat", "crown")
-TOP_STYLES = ("tshirt", "longsleeve", "dress", "suit")
+TOP_STYLES = ("tshirt", "longsleeve", "dress", "suit", "barrel")
 BOTTOM_STYLES = ("shorts", "pants", "skirt")
 HEAD_IMAGES = ("head", "head_blink", "head_talk", "head_happy", "head_sad", "head_surprised")
 BODY_IMAGES = ("torso", "upper_arm", "forearm", "hand", "thigh", "shin", "foot")
 IMAGE_PARTS = HEAD_IMAGES + BODY_IMAGES
-
-
-def _unit(dx: float, dy: float) -> tuple[float, float]:
-    length = math.hypot(dx, dy) or 1.0
-    return dx / length, dy / length
 
 
 def _luma(color) -> float:
@@ -64,23 +64,18 @@ def _darker(color, k: float = 0.78):
     return tuple(int(c * k) for c in color)
 
 
-def _mix(p, q, u: float):
-    """The point at fraction ``u`` from ``p`` to ``q`` (beyond ``p`` when ``u`` < 0)."""
-    return (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u)
-
-
 def _tube(path, w: float, n: int = 6):
     """Outline of a thick round-capped line along ``path``: a sleeve or a trouser leg."""
     left, right = [], []
     for i, p in enumerate(path):
         a, b = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
-        dx, dy = _unit(b[0] - a[0], b[1] - a[1])
+        dx, dy = unit(b[0] - a[0], b[1] - a[1])
         left.append((p[0] - dy * w / 2, p[1] + dx * w / 2))
         right.append((p[0] + dy * w / 2, p[1] - dx * w / 2))
 
     def cap(p, q, first, last):
         """Half circle around ``p``, bulging away from ``q``, going from ``first`` to ``last``."""
-        dx, dy = _unit(q[0] - p[0], q[1] - p[1])
+        dx, dy = unit(q[0] - p[0], q[1] - p[1])
         away = math.atan2(-dy, -dx)
         pts = [(p[0] + math.cos(away + a) * w / 2, p[1] + math.sin(away + a) * w / 2)
                for a in (math.pi / 2 - math.pi * k / n for k in range(1, n))]  # fmt: skip
@@ -100,17 +95,6 @@ def _rounded(pts, rounds: int = 2):
             out.append((0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]))
         pts = out
     return pts
-
-
-def _quad(p0, p1, p2, n: int = 10):
-    """Points on a quadratic curve from ``p0`` to ``p2`` pulled toward ``p1``."""
-    return [
-        (
-            (1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * p1[0] + u * u * p2[0],
-            (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1],
-        )
-        for u in (i / n for i in range(n + 1))
-    ]
 
 
 class HeadFrame:
@@ -166,29 +150,33 @@ def draw(pen, p, s, x, ground, facing=1, width=6, color=(20, 20, 20), seed=0, fi
     skin = tuple(look.get("skin", fill_head if fill_head is not None else WHITE))
     ink = _Ink(pen, look, s, width, color, skin, seed, facing)
     hip, neck = joints["hip"], joints["neck"]
-    up = _unit(neck[0] - hip[0], neck[1] - hip[1])
+    up = unit(neck[0] - hip[0], neck[1] - hip[1])
     across = (-up[1], up[0])  # points to the screen right when the figure stands upright
     # Directions along and across the soles: horizontal, unless the whole body is tilted.
     tilt = p.get("tilt", 0.0)
     sole = ((facing * math.cos(tilt), math.sin(tilt)), (facing * math.sin(tilt), -math.cos(tilt)))
 
     for side in ("2", "1"):
-        _draw_leg(ink, joints, side, sole, tilt)
-    _draw_arm(ink, joints, "2")
+        _draw_leg(ink, p, joints, side, sole, tilt)
+    _draw_arm(ink, p, joints, "2")
     _draw_torso(ink, joints, up, across)
-    _draw_arm(ink, joints, "1")
+    fingers = bool(look.get("fingers"))
+    if not fingers:
+        _draw_arm(ink, p, joints, "1")
 
     head = joints["head"]
-    head_up = _unit(head[0] - neck[0], head[1] - neck[1])
+    head_up = unit(head[0] - neck[0], head[1] - neck[1])
     frame = HeadFrame(head, head_up, facing, HEAD_R * s * look.get("head_k", 1.0))
     _draw_head(ink, p, frame)
+    if fingers:  # big hands pass in front of the face
+        _draw_arm(ink, p, joints, "1")
     return joints
 
 
 # ----------------------------------------------------------------------------- body
 
 
-def _draw_leg(ink, joints, side, sole, tilt):
+def _draw_leg(ink, p, joints, side, sole, tilt):
     pen, look, s, width, color, seed = ink.pen, ink.look, ink.s, ink.width, ink.color, ink.seed
     hip, knee, foot = joints["hip" + side], joints["knee" + side], joints["foot" + side]
     shade = FAR_SHADE if side == "2" else 1.0
@@ -196,10 +184,15 @@ def _draw_leg(ink, joints, side, sole, tilt):
         ink.bone("thigh", hip, knee, shade)
         ink.bone("shin", knee, foot, shade)
     else:
-        pen.taper([hip, knee, foot], width * 1.12, width * 0.92, color, amp=1.0, seed=seed + 6)
+        path = cartoon.limb(hip, knee, foot) if look.get("cartoon") else [hip, knee, foot]
+        pen.taper(path, width * 1.12, width * 0.92, color, amp=0.6 if look.get("cartoon") else 1.0, seed=seed + 6)
         if look.get("pants"):
             _draw_pants(ink, hip, knee, foot, look.get("bottom_style", "shorts"))
     fwd, up = sole
+    if look.get("cartoon") and side == "2":  # seen from the front, the feet point apart
+        turn = 1 - 2 * cartoon.frontness(p)
+        turn = math.copysign(max(0.5, abs(turn)), turn)
+        fwd = (fwd[0] * turn, fwd[1] * turn)
     if "foot" in ink.images:
         im = ink.images["foot"]
         w = s * 0.26 * ink.scale("foot")
@@ -207,7 +200,8 @@ def _draw_leg(ink, joints, side, sole, tilt):
         centre = (foot[0] + fwd[0] * s * 0.05 + up[0] * h * 0.3, foot[1] + fwd[1] * s * 0.05 + up[1] * h * 0.3)
         pen.image(im, centre, (w, h), -math.degrees(tilt) * ink.facing, ink.facing < 0, shade)
     elif look.get("shoes"):
-        _draw_shoe(ink, foot, sole, look["shoes"])
+        fill = color if look["shoes"] is True else look["shoes"]
+        _draw_shoe(ink, foot, (fwd, up), fill)
     else:
         heel = (foot[0] - fwd[0] * s * 0.02, foot[1] - fwd[1] * s * 0.02)
         toe = (foot[0] + fwd[0] * s * 0.12, foot[1] + fwd[1] * s * 0.12)
@@ -217,11 +211,11 @@ def _draw_leg(ink, joints, side, sole, tilt):
 def _draw_pants(ink, hip, knee, foot, style):
     if style == "skirt":
         return  # drawn with the torso, over both legs
-    top = _mix(hip, knee, -0.15)
+    top = mix(hip, knee, -0.15)
     if style == "pants":
-        path, w = [top, knee, _mix(knee, foot, 0.9)], ink.s * 0.13
+        path, w = [top, knee, mix(knee, foot, 0.9)], ink.s * 0.13
     else:
-        path, w = [top, _mix(hip, knee, 0.8)], ink.s * 0.15
+        path, w = [top, mix(hip, knee, 0.8)], ink.s * 0.15
     ink.pen.shape(_tube(path, w), ink.look["pants"], ink.color, ink.width * 0.65, amp=0.4, seed=ink.seed + 11)
 
 
@@ -233,12 +227,13 @@ def _draw_shoe(ink, foot, sole, fill):
     def at(a, b):
         return (base[0] + fwd[0] * a * s + up[0] * b * s, base[1] + fwd[1] * a * s + up[1] * b * s)
 
-    centre, ra, rb = 0.055, 0.115, 0.085
+    k = ink.look.get("foot_k", 1.0)
+    centre, ra, rb = 0.055 + 0.115 * (k - 1), 0.115 * k, 0.085 * (0.4 + 0.6 * k)
     outline = [at(centre + ra * math.cos(math.pi * i / 14), rb * math.sin(math.pi * i / 14)) for i in range(15)]
     ink.pen.shape(outline, fill, ink.color, width * 0.6, amp=0.3, seed=ink.seed + 13)
 
 
-def _draw_arm(ink, joints, side):
+def _draw_arm(ink, p, joints, side):
     pen, look, s, width, color, seed = ink.pen, ink.look, ink.s, ink.width, ink.color, ink.seed
     root, elbow, hand = joints["shoulder" + side], joints["elbow" + side], joints["hand" + side]
     shade = FAR_SHADE if side == "2" else 1.0
@@ -246,14 +241,17 @@ def _draw_arm(ink, joints, side):
         ink.bone("upper_arm", root, elbow, shade)
         ink.bone("forearm", elbow, hand, shade)
     else:
-        pen.taper([root, elbow, hand], width * 1.08, width * 0.86, color, amp=1.0, seed=seed + 5)
+        path = cartoon.limb(root, elbow, hand) if look.get("cartoon") else [root, elbow, hand]
+        pen.taper(path, width * 1.08, width * 0.86, color, amp=0.6 if look.get("cartoon") else 1.0, seed=seed + 5)
         _draw_sleeve(ink, root, elbow, hand)
     if "hand" in ink.images:
-        d = _unit(hand[0] - elbow[0], hand[1] - elbow[1])
+        d = unit(hand[0] - elbow[0], hand[1] - elbow[1])
         length = s * 0.17 * ink.scale("hand")
         start = (hand[0] - d[0] * length * 0.2, hand[1] - d[1] * length * 0.2)
         end = (hand[0] + d[0] * length * 0.8, hand[1] + d[1] * length * 0.8)
         pen.bone(ink.images["hand"], start, end, 1.0, 0.0, ink.facing < 0, shade)
+    elif look.get("fingers"):
+        cartoon.draw_hand(ink, p, joints, side)
     elif look.get("gloves"):  # round cartoon hands
         pen.shape(circle(hand[0], hand[1], s * 0.055, n=16), ink.skin, color, width * 0.6, amp=0.2, seed=seed + 15)
     else:
@@ -266,11 +264,11 @@ def _draw_sleeve(ink, root, elbow, hand):
         return
     style = look.get("top_style", "tshirt")
     if style in ("longsleeve", "suit"):
-        path, w = [root, elbow, _mix(elbow, hand, 0.82)], ink.s * 0.11
+        path, w = [root, elbow, mix(elbow, hand, 0.82)], ink.s * 0.11
     elif style == "dress":
-        path, w = [root, _mix(root, elbow, 0.25)], ink.s * 0.13
+        path, w = [root, mix(root, elbow, 0.25)], ink.s * 0.13
     else:
-        path, w = [root, _mix(root, elbow, 0.42)], ink.s * 0.14
+        path, w = [root, mix(root, elbow, 0.42)], ink.s * 0.14
     ink.pen.shape(_tube(path, w), look["shirt"], ink.color, ink.width * 0.65, amp=0.3, seed=ink.seed + 14)
 
 
@@ -283,6 +281,9 @@ def _draw_torso(ink, joints, up, across):
 
     if "torso" in ink.images:
         ink.bone("torso", at(neck, 0, 0.04), at(hip, 0, -0.06))
+        return
+    if look.get("top_style") == "barrel":
+        cartoon.draw_barrel(ink, joints, up, across)
         return
     pen.taper([hip, neck, head], width * 1.15, width * 1.0, color, amp=1.0, seed=seed + 4)  # the head hides the end
     style = look.get("top_style", "tshirt")
@@ -385,7 +386,13 @@ def _draw_head(ink, p, frame):
     has_hat = bool(look.get("hat"))
     _draw_back_hair(ink, frame, style)
     pen.shape(frame.ellipse(0, 0, 1, 1, n=36), ink.skin, None)
-    pen.line(frame.ellipse(0, 0, 1, 1, n=36, start=-100, sweep=375), width, color, amp=1.2, seed=seed + 1)
+    pen.line(
+        frame.ellipse(0, 0, 1, 1, n=36, start=-100, sweep=375),
+        width,
+        color,
+        amp=0.5 if look.get("cartoon") else 1.2,
+        seed=seed + 1,
+    )
     if look.get("earrings"):
         ear = frame.at(-0.38, -0.5)
         pen.shape(circle(ear[0], ear[1], frame.r * 0.09, n=10), tuple(look["earrings"]), color, width * 0.4, amp=0.1)
@@ -394,7 +401,10 @@ def _draw_head(ink, p, frame):
         _draw_hat(ink, frame, look.get("hat_style", "beanie"), tuple(look["hat"]))
     if look.get("bow"):
         _draw_bow(ink, frame, tuple(look["bow"]))
-    _draw_face(ink, p, frame, has_hat)
+    if look.get("cartoon"):
+        cartoon.draw_face(ink, p, frame)
+    else:
+        _draw_face(ink, p, frame, has_hat)
 
 
 def _draw_back_hair(ink, frame, style):
@@ -406,8 +416,8 @@ def _draw_back_hair(ink, frame, style):
         back += [frame.at(-1.2, -1.2), frame.at(-0.95, -2.05), frame.at(-0.15, -1.75), frame.at(0.2, -0.6)]
         pen.shape(_rounded(back, 1), fill, color, width * 0.8, amp=0.6, seed=seed + 21)
     elif style == "ponytail":
-        tail = _quad(frame.at(-0.75, 0.55), frame.at(-1.9, 0.6), frame.at(-1.55, -0.9), 10)
-        tail += _quad(frame.at(-1.55, -0.9), frame.at(-1.2, 0.0), frame.at(-0.85, 0.05), 8)[1:]
+        tail = quad(frame.at(-0.75, 0.55), frame.at(-1.9, 0.6), frame.at(-1.55, -0.9), 10)
+        tail += quad(frame.at(-1.55, -0.9), frame.at(-1.2, 0.0), frame.at(-0.85, 0.05), 8)[1:]
         pen.shape(tail, fill, color, width * 0.8, amp=0.5, seed=seed + 22)
     elif style == "bun":
         bun = frame.at(-0.3, 1.08)
@@ -439,6 +449,8 @@ def _draw_front_hair(ink, frame, style, has_hat):
             for a in [math.pi + i * 0.42 for i in range(12)]
         ]
         pen.line(curl, width * 0.8, color, amp=0.4, seed=seed + 2)
+    elif style == "messy" and not has_hat:
+        cartoon.draw_messy_hair(ink, frame, fill)
     elif style in ("short", "long", "ponytail", "bun", "afro"):
         outer = frame.ellipse(0, 0.02, 1.07, 1.07, n=24, start=12, sweep=193)
         fringe = [frame.at(-0.98, -0.28), frame.at(-0.72, 0.3), frame.at(-0.15, 0.5), frame.at(0.25, 0.6),
@@ -518,7 +530,7 @@ def _draw_face(ink, p, frame, has_hat):
     for a in eyes:
         if eye_style in ("closed", "blink"):
             if eye_style == "closed" and mouth > 0.3:  # happy closed eyes: ^ ^
-                pts = _quad(
+                pts = quad(
                     frame.at(a - 0.1, eye_b - 0.03), frame.at(a, eye_b + 0.1), frame.at(a + 0.1, eye_b - 0.03), 6
                 )
             else:
@@ -590,14 +602,14 @@ def _draw_mouth(ink, p, frame, gaze, shift):
     left, right = frame.at(ma - half, mb + mouth * 0.06), frame.at(ma + half, mb + mouth * 0.06)
     inside = tuple(look.get("mouth_fill", MOUTH))
     if opening < 0.05:
-        curve = _quad(left, frame.at(ma, mb - mouth * 0.13), right, 8)
+        curve = quad(left, frame.at(ma, mb - mouth * 0.13), right, 8)
         pen.line(curve, width * 0.62, color, amp=0.3, seed=seed + 3, wob=False)
     elif mouth < -0.1:  # round "O" mouth: surprise, fear, shouting
         o = frame.ellipse(ma, mb - 0.03, 0.08 + 0.05 * opening, 0.07 + 0.13 * opening, n=16)
         pen.shape(o, inside, color, width * 0.55, amp=0.2)
     else:
-        top = _quad(left, frame.at(ma, mb - mouth * 0.1), right, 8)
-        bottom = _quad(right, frame.at(ma, mb - mouth * 0.12 - 0.08 - opening * 0.34), left, 8)
+        top = quad(left, frame.at(ma, mb - mouth * 0.1), right, 8)
+        bottom = quad(right, frame.at(ma, mb - mouth * 0.12 - 0.08 - opening * 0.34), left, 8)
         pen.shape(top + bottom[1:], inside, color, width * 0.55, amp=0.2, seed=seed + 3)
         if opening > 0.35 and look.get("tongue", True) and inside != ink.skin:
             tongue = frame.ellipse(ma + 0.03, mb - mouth * 0.12 - 0.05 - opening * 0.24, 0.08, 0.045, n=10)

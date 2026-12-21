@@ -29,10 +29,10 @@ THEME_BASE = "mimo"  # "base": "mimo" starts from the theme's own Mimo
 
 TOP_KEYS = {
     "name", "description", "base", "size", "body", "skin", "line", "hair", "hat", "top", "bottom", "shoes",
-    "hands", "face", "accessories", "images", "image_face", "notes",
+    "hands", "face", "accessories", "style", "shadow", "images", "image_face", "notes",
 }  # fmt: skip
 BODY_KEYS = dict(head="head_k", torso="torso_k", neck="neck_k", arms="arm_k", legs="leg_k", shoulders="shoulder_w",
-                 hips="hip_w", line="line_k")  # fmt: skip
+                 hips="hip_w", line="line_k", hands="hand_k", feet="foot_k")  # fmt: skip
 FACE_KEYS = {"shine", "brows", "blush", "lashes", "glasses", "beard", "mustache", "earrings", "mouth"}
 ACCESSORY_KEYS = {"tie", "bow"}
 COLOR_KEYS = {"skin", "line", "shoes", "blush", "beard", "mustache", "earrings", "mouth", "tie", "bow"}
@@ -111,6 +111,8 @@ def flatten(spec: dict) -> dict:
         look.update(shirt=None, top_style=None, tunic=None)
         if style == "tunic":
             look["tunic"] = color or (224, 152, 62)
+        elif style == "barrel":  # hollow: the skin colour unless it has its own
+            look.update(top_style=style, barrel=color)
         elif style != "none":
             look.update(shirt=color or (240, 240, 236), top_style=style)
     if "bottom" in spec:
@@ -119,11 +121,20 @@ def flatten(spec: dict) -> dict:
             pants=color or (64, 98, 168), bottom_style=style
         )
     if "shoes" in spec:
-        look["shoes"] = None if spec["shoes"] in NONE else parse_color(spec["shoes"], "shoes")
+        shoes = spec["shoes"]
+        look["shoes"] = None if shoes in NONE else True if shoes == "line" else parse_color(shoes, "shoes")
     if "hands" in spec:
-        if spec["hands"] not in ("gloves", "dots"):
-            raise CharacterError(f'hands: use "gloves" or "dots", got {spec["hands"]!r}')
+        if spec["hands"] not in ("fingers", "gloves", "dots"):
+            raise CharacterError(f'hands: use "fingers", "gloves" or "dots", got {spec["hands"]!r}')
+        look["fingers"] = spec["hands"] == "fingers"
         look["gloves"] = spec["hands"] == "gloves"
+    if "style" in spec:
+        if spec["style"] not in ("classic", "cartoon"):
+            raise CharacterError(f'style: use "classic" or "cartoon", got {spec["style"]!r}')
+        look["cartoon"] = spec["style"] == "cartoon"
+        look["arm_out"] = 0.19 if look["cartoon"] else 0.0
+    if "shadow" in spec:
+        look["shadow"] = bool(spec["shadow"])
     for group, keys in (("face", FACE_KEYS), ("accessories", ACCESSORY_KEYS)):
         for key, value in (spec.get(group) or {}).items():
             if key not in keys:
@@ -287,7 +298,7 @@ def cast_of(spec: dict, project_dir) -> dict:
 SHEET_POSES = (
     "neutral", "happy", "sad", "angry", "surprised", "scared", "think", "laugh", "cry", "point", "point_up",
     "present", "shrug", "victory", "hands_on_hips", "arms_crossed", "facepalm", "tired", "push", "carry", "crouch",
-    "sit", "kneel", "leap", "hello",
+    "sit", "kneel", "leap", "hello", "panic",
 )  # fmt: skip
 SHEET_MOVES = (
     ("walk", (0.15, 0.35, 0.55), {"to": 700}), ("run", (0.12, 0.3), {"to": 800}), ("jump", (0.1, 0.35, 0.6), {}),

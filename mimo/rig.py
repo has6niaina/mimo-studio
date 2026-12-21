@@ -38,6 +38,9 @@ NEUTRAL = dict(
     tears=0.0,
     eyes="dot",  # "dot", "wide", "closed" or "blink"
     squash=0.0,
+    stride=0.0,  # 1 while walking or running: cartoon characters turn sideways
+    hand1="relaxed",  # "relaxed", "open", "point" or "fist" (characters with fingers)
+    hand2="relaxed",
 )
 
 
@@ -49,7 +52,7 @@ def pose(**overrides) -> dict:
 
 
 def blend(p: dict, q: dict, u: float) -> dict:
-    """Interpolate two poses; non-numeric values (eyes) switch halfway."""
+    """Interpolate two poses; non-numeric values (eyes, hands) switch halfway."""
     out = {}
     for key in p:
         if isinstance(p[key], (int, float)) and isinstance(q.get(key), (int, float)):
@@ -72,6 +75,7 @@ def walk_pose(phase: float, base: dict | None = None, amp: float = 0.42) -> dict
         a2=0.38 * s,
         e1=0.35,
         e2=0.35,
+        stride=1.0,
     )
     return p
 
@@ -85,7 +89,7 @@ def solve(p: dict, s: float, look: dict | None = None) -> dict:
 
     ``look`` may set ``head_k`` (head size), ``torso_k``, ``neck_k``, ``arm_k`` and ``leg_k``
     (lengths), ``shoulder_w`` and ``hip_w`` (half-widths, in figure units, between the two shoulders
-    or hips; 0 gives a classic stick figure).
+    or hips; 0 gives a classic stick figure) and ``arm_out`` (how far relaxed arms hang from the body).
     """
     look = look or {}
     head_k = look.get("head_k", 1.0)
@@ -107,6 +111,9 @@ def solve(p: dict, s: float, look: dict | None = None) -> dict:
         hip_root = (hip[0] + across[0] * hw, hip[1] + across[1] * hw)
         joints["shoulder" + side], joints["hip" + side] = root, hip_root
         arm, bend = p["a" + side] + lean, p["e" + side]
+        if p.get("hand" + side) == "relaxed":  # hanging arms keep clear of a wide body
+            hanging = max(0.0, 1 - abs(p["a" + side]) / 0.7) * (1 - p.get("stride", 0.0))
+            arm += sign * look.get("arm_out", 0.0) * hanging
         d1 = _direction(arm)
         elbow = (root[0] + d1[0] * upper_arm * s, root[1] + d1[1] * upper_arm * s)
         d2 = _direction(arm + bend)
@@ -149,4 +156,5 @@ def reach(p: dict, s: float, x: float, ground: float, facing: int, target, side:
     q = dict(p)
     q["a" + side] = base - offset - p["lean"]
     q["e" + side] = bend
+    q["hand" + side] = "open"
     return q

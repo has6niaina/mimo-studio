@@ -1,0 +1,25 @@
+{
+  "name": "Zak",
+  "description": "A black and white cartoon stickman: messy hair, real hands and big reactions.",
+  "size": 0.88,
+  "style": "cartoon",
+  "body": {
+    "head": 1.7,
+    "torso": 0.95,
+    "neck": 0.8,
+    "arms": 1.08,
+    "legs": 1.0,
+    "shoulders": 0.18,
+    "hips": 0.14,
+    "line": 1.0,
+    "hands": 1.0,
+    "feet": 1.75
+  },
+  "hair": "messy",
+  "hat": "none",
+  "top": "barrel",
+  "bottom": "none",
+  "shoes": "line",
+  "hands": "fingers",
+  "shadow": true
+}

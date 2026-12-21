@@ -3,7 +3,7 @@
 import pytest
 from PIL import Image
 
-from mimo import characters, encode, figure, languages, rig, schema, themes
+from mimo import cartoon, characters, encode, figure, languages, poses, rig, schema, themes
 from mimo.scene import Scene
 from mimo.timing import Clock
 
@@ -28,7 +28,7 @@ def test_every_builtin_character_draws_in_every_theme(name, theme):
     assert draw(scene_with(name, theme)).getbbox()
 
 
-@pytest.mark.parametrize("name", ["lina", "robo", "whiskers"])
+@pytest.mark.parametrize("name", ["lina", "robo", "whiskers", "zak"])
 @pytest.mark.parametrize("move", MOVES)
 def test_characters_play_every_move(name, move):
     scene = scene_with(name, actions=[{"at": 0.0, "who": "a", "do": move, "to": 700}])
@@ -125,3 +125,38 @@ def test_validator_checks_characters():
 def test_model_sheet(tmp_path):
     out = characters.sheet(characters.find("kofi"), themes.get("ink"), tmp_path / "sheet.jpg")
     assert Image.open(out).size[0] > 1000
+
+
+# ----------------------------------------------------------------------------- cartoon style
+
+
+def test_every_pose_uses_known_hands():
+    for name in poses.NAMES:
+        pose = poses.get(name)
+        assert pose["hand1"] in cartoon.HAND_SHAPES and pose["hand2"] in cartoon.HAND_SHAPES, name
+
+
+def test_cartoon_characters_face_the_viewer_and_turn_to_walk():
+    assert cartoon.frontness(rig.pose()) == 1
+    assert cartoon.frontness(rig.walk_pose(1.0)) == 0
+    assert cartoon.frontness(poses.get("sit")) == 0
+
+
+def test_relaxed_arms_hang_clear_of_the_body_but_reach_stays_exact():
+    look = characters.find("zak").look_for(themes.get("ink"))
+    out = rig.place(rig.pose(), 100, 0, 1000, 1, look)
+    close = rig.place(rig.pose(), 100, 0, 1000, 1, dict(look, arm_out=0.0))
+    assert out["hand1"][0] > close["hand1"][0] and out["hand2"][0] < close["hand2"][0]
+    target = (close["shoulder1"][0] + 15, close["shoulder1"][1] + 70)
+    reached = rig.place(rig.reach(rig.pose(), 100, 0, 1000, 1, target, "1", look), 100, 0, 1000, 1, look)
+    assert reached["hand1"] == pytest.approx(target, abs=0.5)
+
+
+def test_cartoon_keys_and_errors():
+    look = characters.flatten({"style": "cartoon", "hands": "fingers", "shoes": "line", "top": "barrel"})
+    assert look["cartoon"] and look["fingers"] and look["shoes"] is True and look["top_style"] == "barrel"
+    colored = characters.flatten({"top": {"style": "barrel", "color": "#ffd34d"}})
+    assert colored["barrel"] == (255, 211, 77)
+    for bad in ({"style": "manga"}, {"hands": "claws"}, {"hair": {"style": "mesy"}}):
+        with pytest.raises(characters.CharacterError):
+            characters.flatten(bad)

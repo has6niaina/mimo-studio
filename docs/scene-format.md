@@ -113,7 +113,7 @@ Other themes ignore `decor`, so one file renders in every theme: `mimo render my
 Poses (`mimo poses`):
 
 `neutral`, `happy`, `sad`, `tired`, `shrug`, `think`, `point`, `point_up`, `victory`, `push`, `carry`,
-`hands_on_hips`, `facepalm`, `surprised`, `scared`, `crouch`, `sit`, `leap`, `hello`, `angry`, `laugh`, `cry`,
+`hands_on_hips`, `facepalm`, `surprised`, `scared`, `panic`, `crouch`, `sit`, `leap`, `hello`, `angry`, `laugh`, `cry`,
 `present`, `arms_crossed`, `kneel`.
 
 A custom pose starts from one of them and changes joint angles (radians):
@@ -124,7 +124,8 @@ A custom pose starts from one of them and changes joint angles (radians):
 
 `a1`/`a2` shoulders, `e1`/`e2` elbows, `h1`/`h2` hips, `k1`/`k2` knees (1 = near side, 2 = far side), `lean`,
 `look` (−1 down … 1 up), `mouth` (−1 sad … 1 big smile), `open` (0 closed … 1 wide open), `brow` (−1 angry …
-1 worried), `turn` (head turned, −1 … 1), `tears` (0 … 1), `eyes` (`dot`, `wide`, `closed`), `squash`.
+1 worried), `turn` (head turned, −1 … 1), `tears` (0 … 1), `eyes` (`dot`, `wide`, `closed`), `squash`,
+`hand1` and `hand2` (`relaxed`, `open`, `point`, `fist`, for characters with fingers).
 
 | `do` | parameters |
 |---|---|

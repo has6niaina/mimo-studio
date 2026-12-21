@@ -14,12 +14,12 @@ the text with a free neural voice, adds word-by-word captions and sound effects,
   including right-to-left scripts.
 - **Expressive characters**: shirt, shorts, shoes, gloves, brows, cheeks, tears, an open mouth that follows the
   voice (lip sync), automatic blinking and breathing.
-- **Rich animation**: 25 poses and custom ones; walk, run, jump, dance, celebrate, fall and get up, nod, bow, wave,
+- **Rich animation**: 26 poses and custom ones; walk, run, jump, dance, celebrate, fall and get up, nod, bow, wave,
   reach for objects, carry them, walk along a chart or up a mountain; emotes (`!`, `?`, idea, heart, zzz ...) and
   easings (back, elastic, bounce ...).
 - **27 animated objects** with effects (pulse, spin, wiggle, float, bounce, follow a path): charts, coins,
   counters, speech bubbles, clocks, flags, stairs ...
-- **Your own characters**: a cast of 8 ready to use, characters described in a few lines of JSON (hair, hats,
+- **Your own characters**: a cast of 9 ready to use, characters described in a few lines of JSON (hair, hats,
   outfits, glasses, skin, proportions), or drawn by you as pictures, from a single head to a full cut-out puppet.
   Every pose and move works with every character.
 - **Effects and camera**: confetti, sparkles, money, hearts, dust; camera zoom, shake, punch and follow; scene

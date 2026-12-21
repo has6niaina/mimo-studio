@@ -3,7 +3,8 @@
 Each pose only lists what differs from :data:`mimo.rig.NEUTRAL`: ``a``/``e`` arm swing and elbow,
 ``h``/``k`` hip swing and knee, ``lean``, ``look`` (gaze up/down), ``mouth`` (-1 sad .. 1 smile),
 ``open`` (mouth opening), ``brow`` (-1 angry .. 1 worried), ``turn`` (head turn), ``tilt`` (whole
-body), ``tears``, ``eyes`` ("dot", "wide", "closed") and ``squash``.
+body), ``tears``, ``eyes`` ("dot", "wide", "closed"), ``squash`` and ``hand1``/``hand2`` ("relaxed",
+"open", "point", "fist", for characters with fingers).
 """
 
 from __future__ import annotations
@@ -30,16 +31,31 @@ POSES = {
         h2=-0.05,
         k2=0.2,
     ),
-    "shrug": dict(a1=1.15, e1=1.2, a2=-1.15, e2=-1.2, mouth=0.15, look=0.1),
-    "think": dict(a1=1.3, e1=1.9, a2=-0.15, look=0.35, mouth=0.0),
-    "point": dict(a1=1.55, e1=0.05, a2=-0.2, mouth=0.5, look=0.1),
-    "point_up": dict(a1=2.3, e1=0.1, a2=-0.2, mouth=0.5, look=0.6),
-    "victory": dict(a1=2.45, e1=0.2, a2=-2.45, e2=-0.2, mouth=1.0, look=0.5, eyes="closed"),
-    "push": dict(a1=1.5, e1=0.3, a2=1.3, e2=0.4, lean=0.25, h1=0.5, k1=0.6, h2=-0.4, k2=0.1, mouth=-0.3),
-    "carry": dict(a1=2.3, e1=0.9, a2=-2.3, e2=-0.9, mouth=-0.2, look=0.4),
-    "hands_on_hips": dict(a1=0.6, e1=-1.6, a2=-0.6, e2=1.6, mouth=0.7, lean=-0.05),
-    "facepalm": dict(a1=1.6, e1=1.7, a2=-0.1, look=-0.2, mouth=-0.6, eyes="closed"),
-    "surprised": dict(a1=0.7, e1=1.6, a2=-0.7, e2=-1.6, lean=-0.1, eyes="wide", mouth=-0.2, look=0.2),
+    "shrug": dict(a1=1.15, e1=1.2, a2=-1.15, e2=-1.2, mouth=0.15, look=0.1, hand1="open", hand2="open"),
+    "think": dict(a1=1.3, e1=1.9, a2=-0.15, look=0.35, mouth=0.0, hand1="fist"),
+    "point": dict(a1=1.55, e1=0.05, a2=-0.2, mouth=0.5, look=0.1, hand1="point"),
+    "point_up": dict(a1=2.3, e1=0.1, a2=-0.2, mouth=0.5, look=0.6, hand1="point"),
+    "victory": dict(a1=2.45, e1=0.2, a2=-2.45, e2=-0.2, mouth=1.0, look=0.5, eyes="closed", hand1="open", hand2="open"),
+    "push": dict(
+        a1=1.5,
+        e1=0.3,
+        a2=1.3,
+        e2=0.4,
+        lean=0.25,
+        h1=0.5,
+        k1=0.6,
+        h2=-0.4,
+        k2=0.1,
+        mouth=-0.3,
+        hand1="open",
+        hand2="open",
+    ),
+    "carry": dict(a1=2.3, e1=0.9, a2=-2.3, e2=-0.9, mouth=-0.2, look=0.4, hand1="open", hand2="open"),
+    "hands_on_hips": dict(a1=0.85, e1=-1.6, a2=-0.85, e2=1.6, mouth=0.7, lean=-0.05, hand1="fist", hand2="fist"),
+    "facepalm": dict(a1=1.6, e1=1.7, a2=-0.1, look=-0.2, mouth=-0.6, eyes="closed", hand1="open"),
+    "surprised": dict(
+        a1=0.7, e1=1.6, a2=-0.7, e2=-1.6, lean=-0.1, eyes="wide", mouth=-0.2, look=0.2, hand1="open", hand2="open"
+    ),
     "scared": dict(
         lean=-0.25,
         look=0.7,
@@ -54,16 +70,27 @@ POSES = {
         mouth=-0.9,
         eyes="wide",
         squash=0.2,
+        hand1="open",
+        hand2="open",
     ),
     "crouch": dict(h1=1.1, k1=2.0, h2=0.6, k2=1.6, lean=0.35, a1=0.9, e1=0.8, a2=0.6, e2=0.9),
     "sit": dict(h1=1.5, k1=1.5, h2=1.4, k2=1.4, a1=0.5, e1=0.8, a2=0.3, e2=0.8),
-    "leap": dict(h1=0.6, k1=1.2, h2=-0.3, k2=0.9, a1=2.4, e1=0.2, a2=-2.4, e2=-0.2, mouth=0.8),
-    "hello": dict(a1=2.6, e1=0.5, a2=-0.15, mouth=0.9, look=0.2),
-    "angry": dict(a1=0.5, e1=1.9, a2=-0.45, e2=-1.8, lean=0.12, mouth=-0.5, brow=-1.5),
+    "leap": dict(
+        h1=0.6, k1=1.2, h2=-0.3, k2=0.9, a1=2.4, e1=0.2, a2=-2.4, e2=-0.2, mouth=0.8, hand1="open", hand2="open"
+    ),
+    "hello": dict(a1=2.1, e1=0.75, a2=-0.15, mouth=0.9, look=0.2, hand1="open"),
+    "panic": dict(
+        a1=1.9, e1=0.95, a2=-1.9, e2=-0.95, mouth=-1.0, open=0.9, brow=0.8, eyes="wide", hand1="open", hand2="open"
+    ),
+    "angry": dict(a1=0.5, e1=1.9, a2=-0.45, e2=-1.8, lean=0.12, mouth=-0.5, brow=-1.5, hand1="fist", hand2="fist"),
     "laugh": dict(a1=0.45, e1=1.6, a2=-0.35, e2=1.5, lean=-0.15, look=0.45, mouth=1.0, open=0.7, eyes="closed"),
-    "cry": dict(a1=1.45, e1=2.2, a2=-0.2, e2=0.3, look=-0.3, mouth=-0.9, open=0.35, eyes="closed", tears=1.0),
-    "present": dict(a1=1.25, e1=-0.3, a2=-0.2, lean=-0.05, mouth=0.7, look=0.1),
-    "arms_crossed": dict(a1=0.2, e1=-1.8, a2=-0.15, e2=1.85, lean=-0.05, mouth=0.1, brow=-0.3),
+    "cry": dict(
+        a1=1.45, e1=2.2, a2=-0.2, e2=0.3, look=-0.3, mouth=-0.9, open=0.35, eyes="closed", tears=1.0, hand1="fist"
+    ),
+    "present": dict(a1=1.25, e1=-0.3, a2=-0.2, lean=-0.05, mouth=0.7, look=0.1, hand1="open"),
+    "arms_crossed": dict(
+        a1=0.2, e1=-1.8, a2=-0.15, e2=1.85, lean=-0.05, mouth=0.1, brow=-0.3, hand1="fist", hand2="fist"
+    ),
     "kneel": dict(h1=1.5, k1=1.55, h2=0.0, k2=1.55, a1=0.6, e1=0.8, a2=-0.2, e2=0.3, lean=0.1, mouth=0.4),
 }
 

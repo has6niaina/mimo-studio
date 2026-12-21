@@ -11,7 +11,7 @@ import math
 import zlib
 from functools import lru_cache
 
-from mimo import effects, figure, poses, props, rig
+from mimo import cartoon, effects, figure, poses, props, rig
 from mimo.easing import by_name, ease, ease_bounce, ease_in, ease_out, lerp, lerp_pt, progress
 from mimo.pen import Pen
 from mimo.text import paste_text
@@ -399,7 +399,7 @@ class Scene:
             a1=1.9 + 0.7 * math.sin(beat), e1=0.8, a2=-1.9 - 0.7 * math.sin(beat + math.pi), e2=-0.8,
             lean=0.12 * math.sin(beat), h1=0.15 + 0.25 * max(0.0, math.sin(beat)), k1=0.5 * max(0.0, math.sin(beat)),
             h2=-0.15 + 0.25 * max(0.0, -math.sin(beat)), k2=0.5 * max(0.0, -math.sin(beat)), mouth=0.9, open=0.25,
-            look=0.2, eyes="closed",
+            look=0.2, eyes="closed", hand1="open", hand2="open",
         )  # fmt: skip
         st["pose"] = rig.blend(st["pose"], groove, weight)
         st["lift"] += 16 * abs(math.sin(beat)) * weight
@@ -435,6 +435,7 @@ class Scene:
             if kind == "run":
                 base = dict(base, lean=0.22)
             step = rig.walk_pose(travelled / (0.9 * size) * math.pi, base=base, amp=0.6 if kind == "run" else 0.42)
+            step["stride"] = progress(r, 0.0, 0.12)  # turn sideways, then back to the front
             st["pose"] = rig.blend(step, base, progress(r, 0.88, 1.0))
             st["lift"] += (5 if kind == "walk" else 12) * abs(math.sin(travelled / (0.9 * size) * math.pi))
 
@@ -540,6 +541,9 @@ class Scene:
                 self.draw_object(pen, img, name, objects[name], t, i)
         for i, (name, st) in enumerate(actors.items()):
             if st["visible"]:
+                if self.look_of(name).get("shadow"):
+                    x = st["x"] + st["dx"]
+                    cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow_color)
                 figure.draw(
                     pen, st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
                     width=6 * st["S"] / 150 * theme.fig_width, color=theme.fig_color, seed=50 + i * 20,

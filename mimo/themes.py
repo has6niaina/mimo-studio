@@ -71,6 +71,11 @@ class Theme:
         """Animated scenery drawn after the ground (the cave campfire, for example)."""
 
     @property
+    def shadow_color(self):
+        """Colour of the flat shadow under characters that have one."""
+        return tuple(int(0.45 * c) for c in self.stroke["dim"])
+
+    @property
     def head_k(self):
         return self.look.get("head_k", 1.0)
 

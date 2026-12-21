@@ -36,6 +36,7 @@ mimo character sheet robo       # a picture of robo in every pose and move
 | `kofi` | afro, sport T-shirt and shorts, darker skin |
 | `tycoon` | top hat, mustache, black suit |
 | `whiskers` | a cat: **head pictures** for each expression on a drawn body |
+| `zak` | the **cartoon style**: black and white, messy hair, hands with fingers, big reactions |
 | `robo` | a robot drawn **only with pictures**: head expressions and every body part |
 
 ## Make your own
@@ -79,21 +80,43 @@ base character has, for example `"hat": "none"`.
 | `name`, `description` | shown by `mimo characters` and on the sheet |
 | `base` | start from another character; `"mimo"` starts from the theme's Mimo and follows the theme |
 | `size` | height compared with Mimo, 0.2 to 3 (default 1) |
-| `body` | `head` (head size), `torso`, `neck`, `arms`, `legs` (lengths), `shoulders`, `hips` (half widths, 0 for a classic stick figure), `line` (line thickness); 1.0 is Mimo |
+| `body` | `head` (head size), `torso`, `neck`, `arms`, `legs` (lengths), `shoulders`, `hips` (half widths, 0 for a classic stick figure), `line` (line thickness), `hands` (size of hands with fingers), `feet` (shoe size); 1.0 is Mimo |
 | `skin` | head and hand colour (default: the theme's) |
 | `line` | outline colour (default: the theme's) |
-| `hair` | `{"style", "color"}`; styles `short`, `long`, `ponytail`, `bun`, `afro`, `spiky`, `curl`, `none` |
+| `hair` | `{"style", "color"}`; styles `short`, `long`, `ponytail`, `bun`, `afro`, `spiky`, `messy`, `curl`, `none` |
 | `hat` | `{"style", "color"}`; styles `beanie`, `cap`, `tophat`, `crown`, `none` |
-| `top` | `{"style", "color"}`; styles `tshirt`, `longsleeve`, `dress`, `suit`, `tunic`, `none` |
+| `top` | `{"style", "color"}`; styles `tshirt`, `longsleeve`, `dress`, `suit`, `tunic`, `barrel` (a hollow body, in the skin colour unless it has its own), `none` |
 | `bottom` | `{"style", "color"}`; styles `shorts`, `pants`, `skirt`, `none` |
-| `shoes` | a colour, or `"none"` for bare feet |
-| `hands` | `"gloves"` (round cartoon hands) or `"dots"` |
+| `shoes` | a colour, `"line"` for the outline colour, or `"none"` for bare feet |
+| `hands` | `"fingers"` (four fingers and a thumb, open, pointing or closed depending on the pose), `"gloves"` (round hands) or `"dots"` |
+| `style` | `"classic"` (default) or `"cartoon"`, see below |
+| `shadow` | `true` for a flat shadow on the ground |
 | `face` | `shine` (eye highlights), `brows`, `lashes` (true or false); `blush`, `glasses`, `beard`, `mustache`, `earrings`, `mouth` (colours; `"glasses": true` uses the line colour) |
 | `accessories` | `tie`, `bow` (colours) |
 | `images`, `image_face` | pictures, see below |
 
 When the outline colour hardly shows on the skin (white chalk lines on a light face, say), the eyes and mouth are
 drawn in a dark or light ink automatically, so faces stay readable in every theme.
+
+### The cartoon style
+
+![Zak, the cartoon style](images/zak.jpg)
+
+`"style": "cartoon"` draws the character from the front, with curved arms and legs, dot eyes, high brows and a wide
+mouth. It turns sideways to walk, run, push or sit. Start from `zak` and change what you like:
+
+```json
+{
+  "base": "zak",
+  "hair": {"style": "messy", "color": "#a5522a"},
+  "top": {"style": "barrel", "color": "#ffd34d"},
+  "shoes": "#d8433c"
+}
+```
+
+The cartoon face uses `brows`, `blush`, `glasses` and `mouth`; the other `face` keys are for the classic style. In a
+scene, a custom pose can choose the hands of any character with fingers: `{"base": "happy", "hand1": "point"}`
+(`relaxed`, `open`, `point` or `fist`; 1 is the near hand, 2 the far one).
 
 ### Inside a scene file
 
