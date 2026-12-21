@@ -201,7 +201,8 @@ def chat(tmp_path, monkeypatch):
     monkeypatch.setattr(director, "Film", FakeFilm)
     monkeypatch.setattr(director, "narration", lambda folder, text, voice, rate, lines: (_words(text), 6.4))
     boss = Director(tmp_path, ask=ask, pick=lambda wish: "test", painter=lambda *a: None)
-    boss.answers, boss.asked = answers, asked
+    boss.answers, boss.asked, boss.weak_points = answers, asked, director.weak_points
+    monkeypatch.setattr(director, "weak_points", lambda spec, prefs: [])
     return boss
 
 
@@ -539,3 +540,42 @@ def test_the_free_ai_tries_another_name_when_one_is_broken(monkeypatch):
     monkeypatch.setattr(brains.time, "sleep", lambda seconds: None)
     assert brains._ask_free("", [], lambda seconds: None) == "hello"
     assert len(set(asked)) == 2
+
+
+def test_the_example_given_to_the_ai_is_a_valid_dialogue():
+    spec = repair.structure(json.loads(json.dumps(director.TALKING)), None, "cinema")
+    assert not [i for i in schema.validate(spec) if i.level == "error"]
+    assert spec["music"] == director.TALKING["music"] and spec["dialogue"] == director.TALKING["dialogue"]
+    assert director.weak_points(spec, {"seconds": 25}) == []
+    assert "The diet" in director.system_prompt({"voice": "auto"})
+    assert "The diet" not in director.system_prompt({"voice": "female"})
+
+
+def test_a_dull_first_draft_gets_a_second_look(chat, monkeypatch):
+    monkeypatch.setattr(director, "weak_points", chat.weak_points)
+    told = {"title": "T", "text": "Zak met Lina.", "scenes": [
+        {"start": 0, "actors": {"zak": {"character": "zak"}, "lina": {"character": "lina"}}}]}  # fmt: skip
+    talk = json.loads(json.dumps(director.TALKING))
+    chat.answers += [{"say": "one", "scene": told}, {"say": "two", "scene": talk}]
+    wish = {"cast": [], "theme": "cinema", "seconds": 25}
+    assert _finish(chat, chat.send(None, "a joke", wish))[-1]["text"] == "two"
+    request = chat.asked[-1][-1]["content"]
+    assert "first person" in request and "words" in request
+    # the first draft is kept when the second one is worse
+    chat.answers += [{"say": "one", "scene": told}, "sorry", "sorry"]
+    assert _finish(chat, chat.send(None, "a joke", wish))[-1]["text"] == "one"
+
+
+@pytest.mark.parametrize(
+    "camera", [{"zoom": 1.2, "center": [500, 800]}, {"zoom": 1.8}, {"zoom": 1.5, "center": [1, 9]}]
+)
+def test_the_feet_stay_above_the_captions(camera):
+    spec = {"text": "hello there", "scenes": [{"start": 0, "actors": {"zak": {"character": "zak"}}, "camera": camera}]}
+    camera = repair.structure(spec, None, "cinema")["scenes"][0]["camera"]
+    assert 960 + (1250 - camera["center"][1]) * camera["zoom"] <= 1332
+
+
+def test_a_close_up_does_not_cut_two_characters():
+    actors = {"zak": {"character": "zak"}, "lina": {"character": "lina"}}
+    spec = {"text": "hello there", "scenes": [{"start": 0, "actors": actors, "camera": {"zoom": 1.6}}]}
+    assert repair.structure(spec, None, "cinema")["scenes"][0]["camera"]["zoom"] == 1.25

@@ -205,9 +205,15 @@ def _scene(scene: dict, index: int, character_of, cinema: bool, folder) -> dict:
     if isinstance(scene.get("camera"), dict):
         scene["camera"] = _keys(scene["camera"], schema.CAMERA_KEYS)
         _numbers(scene["camera"])
-        _clamp(scene["camera"], "zoom", 0.8, 1.8)
+        together = len(scene.get("actors") or {})
+        _clamp(scene["camera"], "zoom", 0.8, 1.8 if together < 2 else 1.25)  # raised arms stay in the picture
+        zoom = scene["camera"].get("zoom", 1.0)
         if not _point(scene["camera"].get("center")):
             scene["camera"].pop("center", None)
+        if zoom > 1.2 or "center" in scene["camera"]:  # the feet stay above the captions, the heads in the picture
+            x, y = scene["camera"].get("center", [540, 960])
+            low, high = 1250 - 370 / zoom, 1250 + 100 / zoom
+            scene["camera"]["center"] = [x, round(min(max(y, low), high))]
     else:
         scene.pop("camera", None)
     actors = {}

@@ -60,6 +60,52 @@ What makes a good video
 - As soon as somebody talks, write "dialogue" (who says what) instead of "text": every character has its own voice.
   Keep "narrator" for what nobody in the picture says, and prefer characters who talk to a narrator who tells."""
 
+# What the AI imitates most: characters who talk to each other, each line with its own reaction.
+TALKING = {
+    "title": "The diet",
+    "language": "en",
+    "theme": "cinema",
+    "music": {"mood": "happy"},
+    "dialogue": [
+        {"who": "teo", "text": "Doctor, your diet does not work at all!"},
+        {"who": "clara", "text": "Strange. Did you eat one salad every day, as I said?"},
+        {"who": "teo", "text": "Of course! One salad after every pizza."},
+        {"who": "clara", "text": "After every pizza? How many pizzas a day?"},
+        {"who": "teo", "text": "Only four. I am very serious about salads."},
+        {"who": "clara", "text": "Then I have good news. You are now the healthiest pizza in town."},
+    ],
+    "scenes": [
+        {
+            "start": 0,
+            "backdrop": "a bright doctor's office with a large window",
+            "actors": {
+                "teo": {"character": "teo", "x": 300, "facing": 1},
+                "clara": {"character": "clara", "x": 780, "facing": -1},
+            },
+            "actions": [
+                {"at": "Doctor", "who": "teo", "do": "pose", "pose": "angry"},
+                {"at": "Strange", "who": "clara", "do": "pose", "pose": "think"},
+                {"at": "course", "who": "teo", "do": "pose", "pose": "victory"},
+            ],
+        },
+        {
+            "start": "After",
+            "backdrop": "a bright doctor's office with a large window",
+            "camera": {"zoom": 1.15},
+            "actors": {
+                "teo": {"character": "teo", "x": 300, "facing": 1},
+                "clara": {"character": "clara", "x": 780, "facing": -1},
+            },
+            "actions": [
+                {"at": "After", "who": "clara", "do": "pose", "pose": "shock"},
+                {"at": "four", "who": "teo", "do": "pose", "pose": "present"},
+                {"at": "news", "who": "clara", "do": "pose", "pose": "point"},
+                {"at": "healthiest", "who": "teo", "do": "pose", "pose": "despair"},
+            ],
+        },
+    ],
+}
+
 MAX_LOG = 12
 MAX_PICTURES = 8
 
@@ -107,9 +153,16 @@ def system_prompt(prefs: dict) -> str:
             '- Every scene needs its "backdrop" sentence in English, and "music": {"mood": ...}. Use 1 to 3'
             " different places in the whole video: scenes in the same place repeat exactly the same sentence."
         )
-    example = json.dumps(guide.EXAMPLE, ensure_ascii=False)
+    narrated = nobody or prefs.get("voice") in ("male", "female")
+    example = json.dumps(guide.EXAMPLE if narrated else dict(TALKING, theme=theme), ensure_ascii=False)
     return "\n\n".join(
-        [PERSONA, "\n".join(chosen), guide.RULES, guide.reference(), f"Example of a scene file:\n{example}"]
+        [
+            PERSONA,
+            "\n".join(chosen),
+            guide.RULES,
+            guide.reference(),
+            f"Example of a scene file (write your own story, never this one):\n{example}",
+        ]
     )
 
 
@@ -118,6 +171,20 @@ def _describe(name: str) -> str:
     character = characters.find(name)
     voice = casting.profile_of(character)
     return f"{name} ({voice['age']} {voice['gender']}: {character.description.rstrip('.')})"
+
+
+def weak_points(spec: dict, prefs: dict) -> list[str]:
+    """What makes a first draft dull although it works: too short, or characters who never talk to each other."""
+    found = []
+    goal, words = round(int(prefs.get("seconds") or 30) * 2.4), len(str(spec.get("text") or "").split())
+    if words < goal * 0.65:
+        found.append(f"it has {words} words for about {goal}: develop the story, do not just add adjectives")
+    together = max((len(scene.get("actors") or {}) for scene in spec["scenes"]), default=0)
+    talking = {line["who"] for line in spec.get("dialogue") or []} - {"narrator"}
+    if prefs.get("voice") not in ("male", "female") and together > 1 and len(talking) < 2:
+        found.append('the characters do not talk to each other: write a "dialogue" where at least two of them speak in'
+                     ' the first person, with short replies')  # fmt: skip
+    return found
 
 
 def parse(answer: str) -> dict:
@@ -297,13 +364,20 @@ class Director:
         def wait(seconds):
             self._step(chat, "waiting", seconds=seconds, until=time.time() + seconds, brain=brain)
 
-        spec, reply, problems = None, {}, []
+        first = not any(m["role"] == "assistant" and '"scenes"' in m["content"] for m in chat["log"])
+        spec, reply, problems, draft = None, {}, [], None
         for _ in range(3):
             self._step(chat, "writing" if problems else "thinking", brain=brain)
-            answer = self.ask(brain, system, history, wait)
+            try:
+                answer = self.ask(brain, system, history, wait)
+            except brains.BrainError:
+                if not draft:
+                    raise
+                (spec, reply), problems = draft, []  # the first draft is better than nothing
+                break
             self._step(chat, "thinking", brain=brain)
             reply = parse(answer)
-            if reply.get("ask"):
+            if reply.get("ask") and not draft:
                 chat["log"].append({"role": "assistant", "content": json.dumps(reply, ensure_ascii=False)})
                 return {"text": reply["ask"], "options": reply["options"], "brain": brain}
             if reply.get("scene"):
@@ -315,12 +389,23 @@ class Director:
                 if not spec["scenes"]:
                     problems.append("there is no scene")
                 if not problems:
+                    weak = weak_points(spec, prefs) if first and not draft else []
+                    if not weak:
+                        break
+                    draft = spec, reply
+                    history = [*history, {"role": "assistant", "content": answer}, {"role": "user", "content":
+                               "A good start, but " + "; and ".join(weak) + ". Send the complete JSON object again."
+                               " If I gave you the exact words to say, keep them as they are."}]  # fmt: skip
+                    continue
+                if draft:
                     break
             else:
                 problems = ["the JSON is not valid"]
             fix = "Not usable yet. Fix this and send the complete JSON object again:\n" + "\n".join(problems[:12])
             history = [*history, {"role": "assistant", "content": answer}, {"role": "user", "content": fix}]
-        else:
+        if draft and (problems or not reply.get("scene")):
+            (spec, reply), problems = draft, []
+        if problems or not spec:
             raise brains.BrainError(
                 "The AI did not manage to write this video. Say it another way, or pick another AI."
             )
