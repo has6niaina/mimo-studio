@@ -25,7 +25,8 @@ from mimo.paths import SOUNDS_DIR
 
 TOP_KEYS = {
     "title", "notes", "text", "voice", "language", "rate", "output", "theme", "music", "captions",
-    "end_silence", "transition_sound", "transition", "speaker", "characters", "scenes", "$schema",
+    "end_silence", "transition_sound", "transition", "speaker", "character", "characters", "scenes",
+    "$schema",
 }  # fmt: skip
 MUSIC_KEYS = {"file", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
@@ -235,6 +236,8 @@ class _Checker:
         self.check_transition("transition", spec.get("transition"))
         for i, scene in enumerate(scenes):
             self.check_scene(f"scenes[{i}]", scene, lang.code)
+        if spec.get("character"):
+            self.check_character("character", spec["character"])
         speaker = spec.get("speaker")
         if speaker and not any(speaker in (sc.get("actors") or {}) for sc in scenes if isinstance(sc, dict)):
             self.error("speaker", f"no scene has an actor named {speaker!r}")

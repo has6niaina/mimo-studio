@@ -269,7 +269,7 @@ class Scene:
     # ------------------------------------------------------------------ actors
 
     def character(self, name: str):
-        """The character played by actor ``name``, or ``None`` for the theme's Mimo."""
+        """The character played by actor ``name``, or ``None`` for the theme's own look."""
         who = self.actors[name].get("character")
         if not who:
             return None

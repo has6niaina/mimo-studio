@@ -118,7 +118,7 @@ def cmd_check(args):
 
 
 def cmd_new(args):
-    from mimo import languages, schema
+    from mimo import characters, languages, schema
     from mimo.paths import PROJECTS_DIR
 
     folder = PROJECTS_DIR / args.name
@@ -134,23 +134,24 @@ def cmd_new(args):
         "fr": ("Bonjour", "Regarde", "pièce"),
         "es": ("Hola", "Mira", "moneda"),
     }.get(lang.code, ("Hello", "Watch", "coin"))
+    hero = characters.default_name()
     spec = {
         "title": args.name,
         "language": lang.code,
         "theme": args.theme,
         "text": sample,
-        "speaker": "mimo",
+        "speaker": hero,
         "scenes": [
             {
                 "start": 0,
                 "decor": "city" if args.theme == "pop" else None,
-                "actors": {"mimo": {"x": 300}},
+                "actors": {hero: {"character": hero, "x": 300}},
                 "objects": {"coin": {"type": "coin", "x": 720, "y": 900}},
                 "actions": [
-                    {"at": hello, "who": "mimo", "do": "wave"},
-                    {"at": watch, "who": "mimo", "do": "walk", "to": 480},
+                    {"at": hello, "who": hero, "do": "wave"},
+                    {"at": watch, "who": hero, "do": "walk", "to": 480},
                     {"at": coin, "who": "coin", "do": "drop"},
-                    {"at": f"end:{coin}", "who": "mimo", "do": "pose", "pose": "surprised"},
+                    {"at": f"end:{coin}", "who": hero, "do": "pose", "pose": "surprised"},
                 ],
             }
         ],

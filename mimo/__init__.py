@@ -1,3 +1,3 @@
 """Mimo Studio: free, local, multilingual stick-figure explainer videos (9:16)."""
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"

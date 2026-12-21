@@ -22,7 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 from mimo import figure
-from mimo.paths import ROOT
+from mimo.paths import ROOT, config
 
 CHARACTERS_DIR = ROOT / "characters"
 THEME_BASE = "mimo"  # "base": "mimo" starts from the theme's own Mimo
@@ -278,6 +278,23 @@ def find(name: str, inline: dict | None = None, project_dir=None) -> Character:
             return load_file(folder / path.name, resolve)
     known = sorted(set(builtin_names()) | set(inline or {}))
     raise CharacterError(f"unknown character {name!r}.{_suggest(name, known)} Characters: {', '.join(known)}")
+
+
+def default_name(spec: dict | None = None) -> str:
+    """Who plays an actor without a ``character``: the scene file's choice, then ``config.json``, then Mimo."""
+    return (spec or {}).get("character") or config().get("character") or THEME_BASE
+
+
+def with_default(spec: dict) -> dict:
+    """A copy of a scene file where every actor has a ``character``."""
+    name = default_name(spec)
+
+    def complete(scene: dict) -> dict:
+        actors = {who: {**actor, "character": actor.get("character") or name}
+                  for who, actor in (scene.get("actors") or {}).items()}  # fmt: skip
+        return {**scene, "actors": actors}
+
+    return {**spec, "scenes": [complete(scene) for scene in spec["scenes"]]}
 
 
 def cast_of(spec: dict, project_dir) -> dict:

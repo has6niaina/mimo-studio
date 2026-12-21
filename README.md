@@ -191,7 +191,7 @@ Step by step: **[docs/ai-assistants.md](docs/ai-assistants.md)**.
 | `mimo mcp [--config <app>]` | the MCP server for AI apps, or its configuration |
 | `mimo guide` / `mimo schema` | the rules and vocabulary for assistants / the JSON Schema of the scene file |
 
-`<project>` is a `scene.json`, its folder, or a folder name inside `projects/`. Defaults (`theme`, `language`) are
+`<project>` is a `scene.json`, its folder, or a folder name inside `projects/`. Defaults (`theme`, `language`, `character`) are
 in `config.json`.
 
 ## Project layout

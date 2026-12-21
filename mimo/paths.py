@@ -13,7 +13,7 @@ CONFIG_FILE = ROOT / "config.json"
 
 
 def config() -> dict:
-    """Studio-wide defaults from ``config.json`` (``theme`` and ``language``)."""
+    """Studio-wide defaults from ``config.json`` (``theme``, ``language`` and ``character``)."""
     if CONFIG_FILE.exists():
         data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
         # Older checkouts used "style" for the theme.

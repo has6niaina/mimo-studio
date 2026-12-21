@@ -45,6 +45,10 @@
     "speaker": {
       "type": "string"
     },
+    "character": {
+      "type": "string",
+      "description": "Plays every actor that has no character of its own."
+    },
     "transition": {
       "anyOf": [
         {

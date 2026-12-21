@@ -46,6 +46,7 @@ The voice is only synthesised again when the text, voice or rate changes, so che
 | `captions` | `y` (baseline), `size`, `highlight` (colour the spoken word), `enabled`, `max_width` (pixels per line) | as shown |
 | `end_silence` | seconds kept after the last word | `0.4` |
 | `transition_sound` | sound played at every scene change | none |
+| `character` | who plays the actors that have no `character` of their own | `config.json` (`zak`) |
 | `speaker` | the actor whose mouth moves with the narration (lip sync) | none |
 | `transition` | default transition between scenes (see [Scene transitions](#scene-transitions)) | `"cut"` |
 | `characters` | characters written inside the scene file (see [characters.md](characters.md)) | none |
@@ -104,8 +105,8 @@ Other themes ignore `decor`, so one file renders in every theme: `mimo render my
 "actors": {"mimo": {"x": 380, "facing": 1, "pose": "neutral", "size": 150, "ground": 1250, "hidden": false}}
 ```
 
-`character` picks who plays the actor: `lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`, or your own (see
-**[characters.md](characters.md)**); without it, the actor is the theme's Mimo. `facing` is `1` (right) or `-1`
+`character` picks who plays the actor: `lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`, `zak`, or your own (see
+**[characters.md](characters.md)**); without it, the default character plays the actor. `facing` is `1` (right) or `-1`
 (left). Actors are alive on their own: they breathe, blink every few seconds, and the
 `speaker` moves its mouth with the voice. `"idle": false` stops the breathing, `"blink": false` the blinking, and
 `"speaks": true` / `false` overrides lip sync for one actor.

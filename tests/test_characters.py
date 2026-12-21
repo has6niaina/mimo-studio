@@ -160,3 +160,23 @@ def test_cartoon_keys_and_errors():
     for bad in ({"style": "manga"}, {"hands": "claws"}, {"hair": {"style": "mesy"}}):
         with pytest.raises(characters.CharacterError):
             characters.flatten(bad)
+
+
+# ----------------------------------------------------------------------------- default character
+
+
+def test_default_character(monkeypatch):
+    monkeypatch.setattr(characters, "config", lambda: {"character": "zak"})
+    scenes = [{"actors": {"a": {"x": 1}, "b": {"character": "lina"}}}, {}]
+    filled = characters.with_default({"scenes": scenes})["scenes"]
+    assert [actor["character"] for actor in filled[0]["actors"].values()] == ["zak", "lina"]
+    assert "character" not in scenes[0]["actors"]["a"]  # the scene file itself is left alone
+    chosen = characters.with_default({"character": "mimo", "scenes": scenes})["scenes"]
+    assert chosen[0]["actors"]["a"]["character"] == "mimo"
+    monkeypatch.setattr(characters, "config", dict)
+    assert characters.default_name() == "mimo"
+
+
+def test_unknown_default_character_is_reported():
+    issues = schema.validate({"character": "zack", "text": "hi", "scenes": [{"start": 0}]})
+    assert any(i.where == "character" and "'zak'" in i.message for i in issues)

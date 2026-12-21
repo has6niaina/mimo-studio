@@ -46,6 +46,8 @@ class Film:
             raise SystemExit(f"{self.path.name} has {len(errors)} error(s):\n" + "\n".join(map(str, errors)))
         self.warnings = [i for i in issues if i.level == "warning"]
 
+        self.spec = characters.with_default(self.spec)
+
         self.words, spoken = self._narration()
         self.duration = round(spoken + self.spec.get("end_silence", 0.4), 2)
         try:

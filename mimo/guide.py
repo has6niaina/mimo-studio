@@ -178,8 +178,9 @@ def reference() -> str:
         "Scene file reference",
         "",
         'Top level: text (the narration, required), language, voice ("male", "female" or an Edge TTS voice), rate'
-        ' ("+10%"), theme, title, speaker, transition, end_silence, music {file, volume}, captions {y, size, highlight,'
-        " max_width}, characters (inline characters), scenes (a list).",
+        ' ("+10%"), theme, title, speaker,'
+        " character (who plays actors without one), transition, end_silence, music {file, volume}, captions {y, size,"
+        " highlight, max_width}, characters (inline characters), scenes (a list).",
         "Scene: start (anchor), decor (pop theme), ground (y, default 1250), camera {zoom, center},"
         " actors {name: actor}, objects {name: object}, actions [action], transition.",
         "Actor: character, x, facing (1 or -1), pose, size (default 150), ground, hidden, speaks, idle, blink.",
@@ -188,7 +189,8 @@ def reference() -> str:
         ' duration, ease, sound (a file in sounds/ or "none"), volume.',
         "",
         f"Themes: {', '.join(themes.THEMES)}. Pop decors: {pop_decors}.",
-        'Characters (actor "character"; without one, the actor is the theme\'s Mimo):',
+        'Characters (actor "character"; without one, the actor is played by the top-level "character", by default'
+        f" {characters.default_name()}):",
         *cast,
         f"Poses: {', '.join(poses.NAMES)}.",
         "Actor actions:",
@@ -362,6 +364,7 @@ def json_schema() -> dict:
             "output": {"type": "string"},
             "theme": {"enum": sorted(themes.THEMES)},
             "speaker": {"type": "string"},
+            "character": {"type": "string", "description": "Plays every actor that has no character of its own."},
             "transition": transition,
             "transition_sound": {"type": "string"},
             "end_silence": {"type": "number"},

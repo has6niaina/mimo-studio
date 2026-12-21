@@ -17,7 +17,8 @@ Give an actor a `character`:
 }
 ```
 
-Without `character`, an actor is the theme's own Mimo. An actor's `size` overrides the character's height, which is
+An actor without a `character` is played by the default one, `zak`. To change it, set `"character"` at the top of
+the scene file (for one video) or in `config.json` (for all of them); `"mimo"` follows the theme. An actor's `size` overrides the character's height, which is
 150 × the character's own `size` by default.
 
 ```bash
