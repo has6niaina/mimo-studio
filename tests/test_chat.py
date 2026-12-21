@@ -1,6 +1,7 @@
 """The chat studio: understanding the AI, mending its mistakes, and the conversation itself."""
 
 import http.client
+import io
 import json
 import stat
 import threading
@@ -521,3 +522,20 @@ def test_other_devices_never_spend_money(online, chat, monkeypatch):
 
 def test_without_online_other_devices_are_refused(page):
     assert _ask(int(page.rsplit(":", 1)[1]), "GET", "/")[0] == 403
+
+
+def test_the_free_ai_tries_another_name_when_one_is_broken(monkeypatch):
+    asked = []
+
+    def chat(url, model, messages, *args, **more):
+        asked.append(model)
+        if len(asked) == 1:
+            body = io.BytesIO(b'{"error": {"message": "Invalid model or alias"}}')
+            raise urllib.error.HTTPError(url, 400, "Bad Request", {}, body)
+        return "hello"
+
+    monkeypatch.setattr(brains, "key", lambda name: "")
+    monkeypatch.setattr(brains, "_chat", chat)
+    monkeypatch.setattr(brains.time, "sleep", lambda seconds: None)
+    assert brains._ask_free("", [], lambda seconds: None) == "hello"
+    assert len(set(asked)) == 2

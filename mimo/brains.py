@@ -193,11 +193,16 @@ def _ask_free(system: str, messages: list, wait) -> str:
     token = key("free")
     if token:  # the user's own free or paid key: no queue
         return _chat("https://gen.pollinations.ai/v1/chat/completions", "openai", full, token)
+    names = ["openai", "openai-fast"]  # the same model: now and then the service forgets a name
     for _ in range(6):
         try:
-            return _chat("https://text.pollinations.ai/openai", "openai-fast", full, seed=random.randrange(10**6))
+            return _chat("https://text.pollinations.ai/openai", names[0], full, seed=random.randrange(10**6))
         except urllib.error.HTTPError as exc:
             detail = exc.read(2000).decode("utf-8", "replace")
+            if exc.code == 400 and "invalid model" in detail.lower():
+                names.reverse()
+                time.sleep(1)
+                continue
             if exc.code not in (402, 429, 502, 503):
                 raise
             found = re.search(r"[Rr]etry after (\d+)", detail)
