@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+polices/ComicNeue-*.ttf
+projets/*
+!projets/.gitkeep
+exemples/*/audio/
+exemples/*/review/
+exemples/*/*.mp4

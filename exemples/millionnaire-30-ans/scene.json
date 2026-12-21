@@ -1,0 +1,1083 @@
+{
+  "titre": "Millionnaire avant 30 ans en partant de 0 ? 5 idées",
+  "voix": "fr-FR-HenriNeural",
+  "texte": "Partir de zéro et devenir millionnaire avant trente ans ? C'est rare, mais voici cinq idées pour mettre toutes les chances de ton côté. Un : apprends une compétence qui paie, comme la vente, le code ou le montage vidéo. Deux : vends-la. Un premier client, puis dix, puis cent. Trois : dépense moins que ce que tu gagnes, et garde au moins vingt pour cent. Quatre : investis tôt, et chaque mois. Le temps fait grossir ton argent. Cinq : crée quelque chose qui gagne de l'argent sans toi : un produit, une marque, une entreprise. Commence aujourd'hui. Ton toi de trente ans te remerciera.",
+  "sortie": "millionnaire-avant-30-ans.mp4",
+  "scenes": [
+    {
+      "debut": 0,
+      "decor": "ville",
+      "camera": {
+        "zoom": 1.2,
+        "centre": [
+          540,
+          1020
+        ]
+      },
+      "acteurs": {
+        "mimo": {
+          "x": 540
+        }
+      },
+      "objets": {
+        "zero": {
+          "type": "texte",
+          "texte": "0 €",
+          "taille": 110,
+          "couleur": "dim",
+          "x": 270,
+          "y": 1000
+        },
+        "million": {
+          "type": "texte",
+          "texte": "1 000 000 €",
+          "taille": 120,
+          "couleur": "accent",
+          "x": 540,
+          "y": 560
+        },
+        "avant": {
+          "type": "texte",
+          "texte": "avant 30 ans",
+          "taille": 70,
+          "x": 540,
+          "y": 690
+        },
+        "cinq": {
+          "type": "texte",
+          "texte": "5",
+          "taille": 360,
+          "couleur": "accent",
+          "x": 640,
+          "y": 620
+        },
+        "idees": {
+          "type": "texte",
+          "texte": "idées",
+          "taille": 84,
+          "x": 640,
+          "y": 850
+        }
+      },
+      "actions": [
+        {
+          "a": "zéro",
+          "qui": "zero",
+          "fait": "pop"
+        },
+        {
+          "a": "zéro",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "triste"
+        },
+        {
+          "a": "millionnaire",
+          "qui": "camera",
+          "fait": "zoom",
+          "zoom": 1.0,
+          "centre": [
+            540,
+            960
+          ],
+          "duree": 0.5
+        },
+        {
+          "a": "millionnaire",
+          "qui": "million",
+          "fait": "pop"
+        },
+        {
+          "a": "millionnaire",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "surpris",
+          "duree": 0.2
+        },
+        {
+          "a": "avant",
+          "qui": "avant",
+          "fait": "pop"
+        },
+        {
+          "a": "rare",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "haussement"
+        },
+        {
+          "a": "rare",
+          "qui": "million",
+          "fait": "shake"
+        },
+        {
+          "a": "mais",
+          "qui": "zero",
+          "fait": "vanish"
+        },
+        {
+          "a": "mais",
+          "qui": "million",
+          "fait": "vanish"
+        },
+        {
+          "a": "mais",
+          "qui": "avant",
+          "fait": "vanish"
+        },
+        {
+          "a": "mais",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "neutre"
+        },
+        {
+          "a": "mais",
+          "qui": "mimo",
+          "fait": "walk",
+          "vers": 270,
+          "duree": 0.7
+        },
+        {
+          "a": "cinq",
+          "qui": "cinq",
+          "fait": "pop",
+          "duree": 0.45
+        },
+        {
+          "a": "idées",
+          "qui": "idees",
+          "fait": "pop"
+        },
+        {
+          "a": "chances",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "montre_haut"
+        }
+      ]
+    },
+    {
+      "debut": "Un",
+      "decor": "chambre",
+      "acteurs": {
+        "mimo": {
+          "x": 540,
+          "pose": "neutre"
+        }
+      },
+      "objets": {
+        "num": {
+          "type": "texte",
+          "texte": "1",
+          "taille": 220,
+          "couleur": "accent",
+          "x": 150,
+          "y": 330
+        },
+        "titre": {
+          "type": "texte",
+          "texte": "COMPÉTENCE",
+          "taille": 84,
+          "x": 640,
+          "y": 340
+        },
+        "bulb": {
+          "type": "ampoule",
+          "x": 560,
+          "y": 700
+        },
+        "vente": {
+          "type": "texte",
+          "texte": "vente",
+          "taille": 66,
+          "x": 230,
+          "y": 840
+        },
+        "code": {
+          "type": "texte",
+          "texte": "code",
+          "taille": 66,
+          "x": 860,
+          "y": 800
+        },
+        "montage": {
+          "type": "texte",
+          "texte": "montage",
+          "taille": 66,
+          "x": 820,
+          "y": 1060
+        }
+      },
+      "actions": [
+        {
+          "a": "Un",
+          "qui": "num",
+          "fait": "pop"
+        },
+        {
+          "a": "Un+0.15",
+          "qui": "titre",
+          "fait": "appear",
+          "duree": 0.4
+        },
+        {
+          "a": "apprends",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "reflechit"
+        },
+        {
+          "a": "compétence",
+          "qui": "bulb",
+          "fait": "pop"
+        },
+        {
+          "a": "paie",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "content"
+        },
+        {
+          "a": "vente",
+          "qui": "vente",
+          "fait": "pop"
+        },
+        {
+          "a": "code",
+          "qui": "code",
+          "fait": "pop"
+        },
+        {
+          "a": "montage",
+          "qui": "montage",
+          "fait": "pop"
+        },
+        {
+          "a": "montage",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "mains_hanches"
+        }
+      ]
+    },
+    {
+      "debut": "Deux",
+      "decor": "bureau",
+      "acteurs": {
+        "mimo": {
+          "x": 300
+        },
+        "c1": {
+          "x": 1250,
+          "sens": -1,
+          "taille": 105
+        },
+        "c2": {
+          "x": 1300,
+          "sens": -1,
+          "taille": 105
+        },
+        "c3": {
+          "x": 1350,
+          "sens": -1,
+          "taille": 105
+        }
+      },
+      "objets": {
+        "num": {
+          "type": "texte",
+          "texte": "2",
+          "taille": 220,
+          "couleur": "accent",
+          "x": 150,
+          "y": 330
+        },
+        "titre": {
+          "type": "texte",
+          "texte": "VENDS-LA",
+          "taille": 84,
+          "x": 600,
+          "y": 340
+        },
+        "clients": {
+          "type": "texte",
+          "texte": "1 client",
+          "taille": 80,
+          "couleur": "accent",
+          "x": 790,
+          "y": 760
+        },
+        "b1": {
+          "type": "billet",
+          "w": 160,
+          "x": 470,
+          "y": 1205
+        },
+        "b2": {
+          "type": "billet",
+          "w": 160,
+          "x": 485,
+          "y": 1190,
+          "angle": -6
+        },
+        "b3": {
+          "type": "billet",
+          "w": 160,
+          "x": 465,
+          "y": 1175,
+          "angle": 5
+        }
+      },
+      "actions": [
+        {
+          "a": "Deux",
+          "qui": "num",
+          "fait": "pop"
+        },
+        {
+          "a": "Deux+0.15",
+          "qui": "titre",
+          "fait": "appear",
+          "duree": 0.4
+        },
+        {
+          "a": "vends-la",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "montre"
+        },
+        {
+          "a": "premier",
+          "qui": "c1",
+          "fait": "walk",
+          "vers": 720,
+          "duree": 0.9
+        },
+        {
+          "a": "client",
+          "qui": "clients",
+          "fait": "pop"
+        },
+        {
+          "a": "client",
+          "qui": "b1",
+          "fait": "drop"
+        },
+        {
+          "a": "dix",
+          "qui": "c2",
+          "fait": "walk",
+          "vers": 840,
+          "duree": 0.6
+        },
+        {
+          "a": "dix",
+          "qui": "clients",
+          "fait": "count",
+          "de": 1,
+          "jusqua": 10,
+          "format": "{:.0f} clients",
+          "duree": 0.4,
+          "son": "aucun"
+        },
+        {
+          "a": "dix",
+          "qui": "b2",
+          "fait": "drop"
+        },
+        {
+          "a": "cent",
+          "qui": "c3",
+          "fait": "walk",
+          "vers": 960,
+          "duree": 0.6
+        },
+        {
+          "a": "cent",
+          "qui": "clients",
+          "fait": "count",
+          "de": 10,
+          "jusqua": 100,
+          "format": "{:.0f} clients",
+          "duree": 0.6
+        },
+        {
+          "a": "cent",
+          "qui": "b3",
+          "fait": "drop"
+        },
+        {
+          "a": "fin:cent",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "victoire"
+        }
+      ]
+    },
+    {
+      "debut": "Trois",
+      "decor": "nuit",
+      "acteurs": {
+        "mimo": {
+          "x": 300
+        }
+      },
+      "objets": {
+        "num": {
+          "type": "texte",
+          "texte": "3",
+          "taille": 220,
+          "couleur": "accent",
+          "x": 150,
+          "y": 330
+        },
+        "titre": {
+          "type": "texte",
+          "texte": "ÉPARGNE",
+          "taille": 84,
+          "x": 580,
+          "y": 340
+        },
+        "b1": {
+          "type": "billet",
+          "w": 150,
+          "x": 150,
+          "y": 620
+        },
+        "b2": {
+          "type": "billet",
+          "w": 150,
+          "x": 345,
+          "y": 620
+        },
+        "b3": {
+          "type": "billet",
+          "w": 150,
+          "x": 540,
+          "y": 620
+        },
+        "b4": {
+          "type": "billet",
+          "w": 150,
+          "x": 735,
+          "y": 620
+        },
+        "b5": {
+          "type": "billet",
+          "w": 150,
+          "x": 930,
+          "y": 620
+        },
+        "pct": {
+          "type": "texte",
+          "texte": "20 %",
+          "taille": 110,
+          "couleur": "accent",
+          "x": 700,
+          "y": 920
+        }
+      },
+      "actions": [
+        {
+          "a": "Trois",
+          "qui": "num",
+          "fait": "pop"
+        },
+        {
+          "a": "Trois+0.15",
+          "qui": "titre",
+          "fait": "appear",
+          "duree": 0.4
+        },
+        {
+          "a": "dépense",
+          "qui": "b1",
+          "fait": "pop"
+        },
+        {
+          "a": "dépense+0.12",
+          "qui": "b2",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "dépense+0.24",
+          "qui": "b3",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "dépense+0.36",
+          "qui": "b4",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "dépense+0.48",
+          "qui": "b5",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "dépense",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "reflechit"
+        },
+        {
+          "a": "gagnes",
+          "qui": "b1",
+          "fait": "move",
+          "vers": [
+            80,
+            -150
+          ],
+          "arc": 60,
+          "angle": -30,
+          "duree": 0.6,
+          "son": "maximize_002.ogg",
+          "volume": 0.25
+        },
+        {
+          "a": "gagnes+0.1",
+          "qui": "b2",
+          "fait": "move",
+          "vers": [
+            300,
+            -150
+          ],
+          "arc": 60,
+          "angle": 25,
+          "duree": 0.6
+        },
+        {
+          "a": "gagnes+0.2",
+          "qui": "b3",
+          "fait": "move",
+          "vers": [
+            560,
+            -150
+          ],
+          "arc": 60,
+          "angle": -20,
+          "duree": 0.6
+        },
+        {
+          "a": "gagnes+0.3",
+          "qui": "b4",
+          "fait": "move",
+          "vers": [
+            820,
+            -150
+          ],
+          "arc": 60,
+          "angle": 30,
+          "duree": 0.6
+        },
+        {
+          "a": "garde",
+          "qui": "b5",
+          "fait": "move",
+          "vers": [
+            700,
+            760
+          ],
+          "duree": 0.5
+        },
+        {
+          "a": "garde",
+          "qui": "b5",
+          "fait": "scale",
+          "echelle": 1.5,
+          "duree": 0.5
+        },
+        {
+          "a": "garde",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "montre"
+        },
+        {
+          "a": "vingt",
+          "qui": "pct",
+          "fait": "pop"
+        },
+        {
+          "a": "fin:cent",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "mains_hanches"
+        }
+      ]
+    },
+    {
+      "debut": "Quatre",
+      "decor": "studio",
+      "sol": false,
+      "acteurs": {
+        "mimo": {
+          "x": 200,
+          "sol": 1250,
+          "taille": 105
+        }
+      },
+      "objets": {
+        "num": {
+          "type": "texte",
+          "texte": "4",
+          "taille": 220,
+          "couleur": "accent",
+          "x": 150,
+          "y": 330
+        },
+        "titre": {
+          "type": "texte",
+          "texte": "INVESTIS",
+          "taille": 84,
+          "x": 600,
+          "y": 340
+        },
+        "g": {
+          "type": "graphique",
+          "forme": "exp",
+          "x": 200,
+          "y": 1250,
+          "w": 620,
+          "h": 520
+        },
+        "horloge": {
+          "type": "horloge",
+          "r": 70,
+          "vitesse": 3,
+          "x": 330,
+          "y": 620
+        },
+        "p1": {
+          "type": "piece",
+          "r": 34,
+          "x": 330,
+          "y": 1110
+        },
+        "p2": {
+          "type": "piece",
+          "r": 34,
+          "x": 470,
+          "y": 1060
+        },
+        "p3": {
+          "type": "piece",
+          "r": 34,
+          "x": 600,
+          "y": 950
+        },
+        "p4": {
+          "type": "piece",
+          "r": 34,
+          "x": 700,
+          "y": 760
+        }
+      },
+      "actions": [
+        {
+          "a": "Quatre",
+          "qui": "num",
+          "fait": "pop"
+        },
+        {
+          "a": "Quatre+0.15",
+          "qui": "titre",
+          "fait": "appear",
+          "duree": 0.4
+        },
+        {
+          "a": "investis",
+          "qui": "g",
+          "fait": "appear",
+          "duree": 0.6
+        },
+        {
+          "a": "tôt",
+          "qui": "horloge",
+          "fait": "pop"
+        },
+        {
+          "a": "chaque",
+          "qui": "p1",
+          "fait": "pop"
+        },
+        {
+          "a": "mois",
+          "qui": "p2",
+          "fait": "pop"
+        },
+        {
+          "a": "temps",
+          "qui": "mimo",
+          "fait": "walk",
+          "chemin": "g",
+          "duree": 1.8
+        },
+        {
+          "a": "temps",
+          "qui": "p3",
+          "fait": "pop"
+        },
+        {
+          "a": "grossir",
+          "qui": "p4",
+          "fait": "pop"
+        },
+        {
+          "a": "grossir",
+          "qui": "camera",
+          "fait": "zoom",
+          "zoom": 1.08,
+          "centre": [
+            580,
+            930
+          ],
+          "duree": 0.7
+        },
+        {
+          "a": "argent+0.4",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "victoire"
+        }
+      ]
+    },
+    {
+      "debut": "Cinq",
+      "decor": "plage",
+      "acteurs": {
+        "mimo": {
+          "x": 290
+        }
+      },
+      "objets": {
+        "num": {
+          "type": "texte",
+          "texte": "5",
+          "taille": 220,
+          "couleur": "accent",
+          "x": 150,
+          "y": 330
+        },
+        "titre": {
+          "type": "texte",
+          "texte": "SANS TOI",
+          "taille": 84,
+          "x": 600,
+          "y": 340
+        },
+        "caisse": {
+          "type": "boite",
+          "w": 130,
+          "h": 78,
+          "x": 278,
+          "y": 1250
+        },
+        "maison": {
+          "type": "maison",
+          "w": 260,
+          "x": 760,
+          "y": 1250
+        },
+        "marque": {
+          "type": "texte",
+          "texte": "TA MARQUE",
+          "taille": 54,
+          "couleur": "accent",
+          "x": 760,
+          "y": 880
+        },
+        "b1": {
+          "type": "billet",
+          "w": 120,
+          "x": 770,
+          "y": 1180
+        },
+        "b2": {
+          "type": "billet",
+          "w": 120,
+          "x": 770,
+          "y": 1180
+        },
+        "b3": {
+          "type": "billet",
+          "w": 120,
+          "x": 770,
+          "y": 1180
+        },
+        "tel": {
+          "type": "telephone",
+          "w": 80,
+          "h": 140,
+          "x": 520,
+          "y": 720
+        },
+        "etoile": {
+          "type": "etoile",
+          "r": 50,
+          "x": 960,
+          "y": 720
+        }
+      },
+      "actions": [
+        {
+          "a": "Cinq",
+          "qui": "num",
+          "fait": "pop"
+        },
+        {
+          "a": "Cinq+0.15",
+          "qui": "titre",
+          "fait": "appear",
+          "duree": 0.4
+        },
+        {
+          "a": "crée",
+          "qui": "maison",
+          "fait": "appear",
+          "duree": 0.7
+        },
+        {
+          "a": "crée",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "montre"
+        },
+        {
+          "a": "gagne",
+          "qui": "b1",
+          "fait": "pop"
+        },
+        {
+          "a": "gagne",
+          "qui": "b1",
+          "fait": "move",
+          "vers": [
+            560,
+            1010
+          ],
+          "arc": 120,
+          "angle": -15,
+          "duree": 0.6
+        },
+        {
+          "a": "l'argent",
+          "qui": "b2",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "l'argent",
+          "qui": "b2",
+          "fait": "move",
+          "vers": [
+            960,
+            1000
+          ],
+          "arc": 140,
+          "angle": 18,
+          "duree": 0.6
+        },
+        {
+          "a": "sans",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": {
+            "base": "assis",
+            "mouth": 0.9,
+            "eyes": "closed",
+            "a1": 2.6,
+            "e1": 2.2,
+            "a2": -2.6,
+            "e2": -2.2
+          },
+          "duree": 0.4
+        },
+        {
+          "a": "toi",
+          "qui": "b3",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "toi",
+          "qui": "b3",
+          "fait": "move",
+          "vers": [
+            420,
+            960
+          ],
+          "arc": 160,
+          "angle": -25,
+          "duree": 0.7
+        },
+        {
+          "a": "produit",
+          "qui": "tel",
+          "fait": "pop"
+        },
+        {
+          "a": "marque",
+          "qui": "marque",
+          "fait": "pop"
+        },
+        {
+          "a": "marque",
+          "qui": "etoile",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "entreprise",
+          "qui": "maison",
+          "fait": "shake",
+          "son": "aucun"
+        }
+      ]
+    },
+    {
+      "debut": "Commence",
+      "decor": "montagne",
+      "camera": {
+        "zoom": 1.0,
+        "centre": [
+          540,
+          960
+        ]
+      },
+      "acteurs": {
+        "mimo": {
+          "x": 180
+        }
+      },
+      "objets": {
+        "marches": {
+          "type": "escalier",
+          "marches": 4,
+          "largeur": 140,
+          "hauteur": 85,
+          "x": 430,
+          "y": 1250
+        },
+        "drapeau": {
+          "type": "drapeau",
+          "h": 200,
+          "w": 90,
+          "couleur": "accent",
+          "x": 975,
+          "y": 910
+        },
+        "trente": {
+          "type": "texte",
+          "texte": "30 ans",
+          "taille": 40,
+          "couleur": "accent",
+          "x": 920,
+          "y": 1010
+        },
+        "go": {
+          "type": "texte",
+          "texte": "Aujourd'hui.",
+          "taille": 110,
+          "couleur": "accent",
+          "x": 540,
+          "y": 400
+        }
+      },
+      "actions": [
+        {
+          "a": "Commence",
+          "qui": "marches",
+          "fait": "appear",
+          "duree": 0.6
+        },
+        {
+          "a": "Commence+0.3",
+          "qui": "drapeau",
+          "fait": "pop"
+        },
+        {
+          "a": "Commence+0.4",
+          "qui": "trente",
+          "fait": "pop",
+          "son": "aucun"
+        },
+        {
+          "a": "Commence",
+          "qui": "mimo",
+          "fait": "walk",
+          "vers": 360,
+          "duree": 0.7
+        },
+        {
+          "a": "aujourd'hui",
+          "qui": "go",
+          "fait": "appear",
+          "duree": 0.5
+        },
+        {
+          "a": "aujourd'hui+0.4",
+          "qui": "mimo",
+          "fait": "hop",
+          "vers": [
+            500,
+            1165
+          ],
+          "duree": 0.6
+        },
+        {
+          "a": "Ton",
+          "qui": "mimo",
+          "fait": "hop",
+          "vers": [
+            640,
+            1080
+          ],
+          "duree": 0.6
+        },
+        {
+          "a": "trente",
+          "qui": "mimo",
+          "fait": "hop",
+          "vers": [
+            780,
+            995
+          ],
+          "duree": 0.6
+        },
+        {
+          "a": "remerciera+0.1",
+          "qui": "mimo",
+          "fait": "hop",
+          "vers": [
+            905,
+            910
+          ],
+          "duree": 0.6
+        },
+        {
+          "a": "Ton",
+          "qui": "camera",
+          "fait": "zoom",
+          "zoom": 1.1,
+          "centre": [
+            640,
+            900
+          ],
+          "duree": 1.8
+        },
+        {
+          "a": "fin:remerciera",
+          "qui": "mimo",
+          "fait": "pose",
+          "pose": "victoire"
+        }
+      ]
+    }
+  ]
+}
