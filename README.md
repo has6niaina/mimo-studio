@@ -1,62 +1,178 @@
 # Mimo Studio
 
-Des vidéos bonhomme verticales (9:16) pour TikTok, Reels et Shorts, **gratuites et faites sur ta machine** :
-voix française, sous-titres qui suivent la voix mot à mot, bruitages, caméra et 4 thèmes.
+**Free stick-figure explainer videos for TikTok, Reels and Shorts, made on your own computer.**
 
-Mimo Studio est à la fois :
-- un **skill Claude Code** : tu écris « fais une vidéo Mimo sur… », Claude écrit le script et le storyboard, te les montre, puis fabrique la vidéo ;
-- un **outil en ligne de commande** : un fichier `scene.json` → un MP4 1080×1920.
+You write a short script and a `scene.json` that says what happens on which word. Mimo draws the animation, reads
+the text with a free neural voice, adds word-by-word captions and sound effects, and writes a vertical MP4
+(1080 × 1920, 30 fps, loudness ready for phones). No account, no subscription, no upload.
 
-## Thèmes
+![The same scene in the four themes](docs/images/themes.jpg)
 
-| thème | rendu |
-|---|---|
-| `a2` (défaut) | pop couleur, 7 décors au choix par scène : montagne, ville, bureau, chambre, plage, nuit, studio |
-| `a1` | bonhomme blanc sur fond noir, mot prononcé surligné en jaune |
-| `b1` | trait minimaliste sur papier blanc, accent rouge |
-| `a3` | caverne : paroi texturée, feu de camp, homme des cavernes |
+- **4 themes**: `chalk` (black board), `ink` (minimal paper), `pop` (flat colour, 7 decors), `cave` (prehistoric).
+- **25+ languages with default voices**, and every one of the 300+ Edge TTS voices: English, Spanish, French,
+  Portuguese, German, Arabic, Hindi, Chinese, Japanese, Russian ... Captions follow each language's rules,
+  including right-to-left scripts.
+- **Animated actors**: 19 poses and custom ones, walk, run, jump, wave, talk, reach for objects, carry them, walk
+  along a chart or up a mountain.
+- **27 animated objects**: charts, coins, counters, speech bubbles, clocks, flags, stairs ...
+- **Synchronised to the voice**: every action is anchored to a spoken word, so timing stays right when the voice
+  changes.
+- **Works with Claude Code** as a skill, and from any terminal with the `mimo` command.
 
-Le même `scene.json` peut sortir dans n'importe quel thème (`--style b1`).
+![The same video in English, French and Spanish](docs/images/languages.jpg)
 
-## Installation
+## Install
 
-Il faut Python 3.9 ou plus récent et ffmpeg (`brew install ffmpeg` sur Mac).
+You need **Python 3.9 or newer**, **ffmpeg** and **git**.
 
-```bash
-./install.sh
-```
-
-Le script crée `.venv`, installe les paquets, télécharge une police libre si ta machine n'a pas Chalkboard SE, et relie le dossier à `~/.claude/skills/mimo-studio` pour que Claude Code trouve le skill.
-
-## Utilisation
-
-Avec Claude Code : « Fais une vidéo Mimo de 40 secondes sur l'intérêt composé ».
-
-À la main :
+### macOS
 
 ```bash
-mkdir -p projets/mon-sujet && cp exemples/regle-1-pourcent/scene.json projets/mon-sujet/
-.venv/bin/python -m studio projets/mon-sujet/scene.json --planche   # vérifier
-.venv/bin/python -m studio projets/mon-sujet/scene.json             # rendre
+brew install python ffmpeg git          # Homebrew: https://brew.sh
+git clone https://github.com/has6niaina/mimo-studio.git
+cd mimo-studio
+python3 install.py
 ```
 
-Le format complet est dans [MODE-EMPLOI.md](MODE-EMPLOI.md).
+### Windows
 
-## Organisation
+In PowerShell:
 
-| dossier | contenu |
+```powershell
+winget install Python.Python.3.12 Gyan.FFmpeg Git.Git
+# close and reopen PowerShell, then:
+git clone https://github.com/has6niaina/mimo-studio.git
+cd mimo-studio
+python install.py
+```
+
+### Linux (Ubuntu, Debian)
+
+```bash
+sudo apt install python3 python3-venv ffmpeg git
+git clone https://github.com/has6niaina/mimo-studio.git
+cd mimo-studio
+python3 install.py
+```
+
+`install.py` creates a private Python environment in `.venv`, installs the `mimo` command into it, downloads a free
+handwriting font if needed, and links the folder as a Claude Code skill (`--no-skill` to skip that). Nothing else on
+your computer is changed.
+
+For Arabic, Hebrew, Hindi, Bengali or Thai captions, also install FriBiDi: see [docs/languages.md](docs/languages.md).
+
+## Make your first video
+
+Activate the environment once per terminal:
+
+```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+```
+
+Render an example:
+
+```bash
+mimo render examples/one-percent-rule-en
+```
+
+Start your own:
+
+```bash
+mimo new my-video --language es   # creates projects/my-video/scene.json
+mimo check my-video               # finds mistakes before rendering
+mimo sheet my-video               # one picture per second, to review quickly
+mimo render my-video              # projects/my-video/my-video.mp4
+```
+
+A minimal `scene.json`:
+
+```json
+{
+  "language": "en",
+  "theme": "pop",
+  "text": "Hello! This is my first video. Watch the coin!",
+  "scenes": [
+    {
+      "start": 0,
+      "decor": "city",
+      "actors": {"mimo": {"x": 300}},
+      "objects": {"coin": {"type": "coin", "x": 720, "y": 900}},
+      "actions": [
+        {"at": "Hello", "who": "mimo", "do": "wave"},
+        {"at": "Watch", "who": "mimo", "do": "walk", "to": 480},
+        {"at": "coin", "who": "coin", "do": "drop"},
+        {"at": "end:coin", "who": "mimo", "do": "pose", "pose": "surprised"}
+      ]
+    }
+  ]
+}
+```
+
+The full reference is in **[docs/scene-format.md](docs/scene-format.md)**. Bigger examples:
+
+| example | language | theme | length |
+|---|---|---|---|
+| [one-percent-rule-en](examples/one-percent-rule-en/scene.json) | English | chalk | 17 s |
+| [one-percent-rule-fr](examples/one-percent-rule-fr/scene.json) | French | chalk | 21 s |
+| [one-percent-rule-es](examples/one-percent-rule-es/scene.json) | Spanish | chalk | 22 s |
+| [millionaire-before-30-fr](examples/millionaire-before-30-fr/scene.json) | French | pop, one decor per scene | 41 s |
+
+## With Claude Code
+
+After `install.py`, Claude Code knows the skill. Ask, in any language:
+
+> Make a Mimo video about the 50/30/20 budget rule, in Spanish, 40 seconds.
+
+Claude writes the script and the storyboard, waits for your approval, writes the scene file, checks a contact sheet,
+renders, and gives you the MP4. See [SKILL.md](SKILL.md) for what it follows.
+
+## Commands
+
+| command | what it does |
 |---|---|
-| `studio/` | le moteur : dessin, personnage, poses, objets, thèmes, voix, montage |
-| `exemples/` | deux vidéos prêtes à rendre |
-| `projets/` | tes vidéos (non suivies par git) |
-| `sons/` | bruitages Kenney (CC0) |
-| `polices/` | ta police éventuelle (`MaPolice-Light/Regular/Bold.ttf`) |
+| `mimo render <project> [--theme pop]` | the final MP4 |
+| `mimo sheet <project> [--step 0.5]` | contact sheet in `review/` |
+| `mimo frame <project> <seconds>` | one PNG frame |
+| `mimo check <project> [--no-voice]` | validates the file and every word anchor |
+| `mimo new <name> [--language es] [--theme ink]` | a new project from a template |
+| `mimo upgrade <project>` | rewrites an older French-key file with English keys |
+| `mimo languages` / `mimo voices es` | languages and voices |
+| `mimo themes` / `mimo poses` / `mimo objects` | what you can use in a scene |
+| `mimo fonts [install arabic]` | fonts per script |
 
-## À savoir
+`<project>` is a `scene.json`, its folder, or a folder name inside `projects/`. Defaults (`theme`, `language`) are
+in `config.json`.
 
-- La voix Edge TTS est gratuite mais passe par un service Microsoft non officiel. Il peut changer ou s'arrêter. Pour une chaîne monétisée, garde une voix de secours.
-- Les vidéos que tu fabriques t'appartiennent.
+## Project layout
 
-## Licence
+```text
+mimo/            the engine (Python package)
+examples/        ready-to-render scene files
+projects/        your videos (not tracked by git)
+sounds/          100 free sound effects (Kenney, CC0)
+fonts/           downloaded or custom fonts (not tracked)
+docs/            scene format and language guides
+tests/           automated tests:  python -m pytest
+SKILL.md         instructions for Claude Code
+install.py       installer for macOS, Windows and Linux
+```
 
-Code sous licence MIT (voir [LICENSE](LICENSE)). Sons, police et outils tiers : voir [CREDITS.md](CREDITS.md).
+## Good to know
+
+- The voice comes from Microsoft Edge's free text-to-speech service through the
+  [edge-tts](https://github.com/rany2/edge-tts) package. It is not an official API and could change or stop. It needs
+  an internet connection; everything else works offline.
+- Rendering takes about 3 to 4 seconds of computer time per second of video.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff format . && ruff check .
+python -m pytest
+```
+
+## License
+
+The code is under the [MIT License](LICENSE). Sounds, fonts and libraries have their own licenses, listed in
+[CREDITS.md](CREDITS.md).

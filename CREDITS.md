@@ -1,14 +1,15 @@
-# Crédits
+# Credits
 
-Le code de Mimo Studio est sous licence MIT (voir `LICENSE`). Les éléments ci-dessous ont leur propre licence.
+The Mimo Studio code is under the MIT License (see `LICENSE`). The items below have their own licenses.
 
-| Élément | Auteur | Licence | Où |
+| item | author | license | where |
 |---|---|---|---|
-| Bruitages « Interface Sounds » 1.0 | Kenney (kenney.nl) | CC0 1.0, domaine public | `sons/` (licence d'origine : `sons/LICENCE-KENNEY.txt`) |
-| Police Comic Neue | Craig Rozynski et Hrant Papazian | SIL Open Font License 1.1 | téléchargée par `install.sh` dans `polices/` si Chalkboard SE manque ; pas incluse dans le dépôt |
-| Police Chalkboard SE | Apple | police système de macOS | utilisée sur place, jamais copiée |
-| Voix | Microsoft Edge TTS via le paquet `edge-tts` (LGPL-3.0) | service gratuit non officiel | installée par `pip` |
-| Pillow, NumPy | leurs contributeurs | HPND, BSD | installés par `pip` |
-| FFmpeg | projet FFmpeg | LGPL / GPL | installé à part |
+| "Interface Sounds" 1.0 sound effects | Kenney (kenney.nl) | CC0 1.0, public domain | `sounds/` (original license: `sounds/LICENSE-kenney.txt`) |
+| Comic Neue font | Craig Rozynski and Hrant Papazian | SIL Open Font License 1.1 | downloaded into `fonts/` by `install.py` or `mimo fonts install latin` when needed; not in the repository |
+| Noto Sans fonts | Google and contributors | SIL Open Font License 1.1 | downloaded into `fonts/` by `mimo fonts install <script>`; not in the repository |
+| System fonts (Chalkboard SE, Comic Sans MS, Geeza Pro, Kohinoor ...) | Apple, Microsoft | system fonts | used where installed, never copied |
+| Voices | Microsoft Edge TTS through the `edge-tts` package (LGPL-3.0) | free, unofficial service | installed by `pip` |
+| Pillow, NumPy | their contributors | MIT-CMU (HPND), BSD | installed by `pip` |
+| FFmpeg | the FFmpeg project | LGPL / GPL | installed separately |
 
-Créditer Kenney n'est pas obligatoire, mais c'est apprécié.
+Crediting Kenney is not required, but appreciated.

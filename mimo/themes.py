@@ -1,58 +1,87 @@
-"""Visual themes for the engine: a1 (noir & blanc), b1 (trait minimaliste), a2 (pop couleur), a3 (caverne).
+"""Visual themes: colours, backgrounds, ground, decor, figure costume and caption style.
 
-A theme sets the colours, the background (static, screen space), the ground and decor (world space,
-so they follow the camera), the costume of the figures and the caption look.
+* ``chalk``: white chalk lines on a black board, spoken word highlighted in yellow;
+* ``ink``: minimal black ink on white paper with a red accent and a big expressive head;
+* ``pop``: flat colour illustration with seven scene decors (the default);
+* ``cave``: prehistoric cave with a campfire and a caveman.
+
+The background is static and drawn in screen space. The ground and decor are drawn in world
+space, so they follow the camera.
 """
+
+from __future__ import annotations
+
+import difflib
 import math
 from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .pen import SS, circle
+from mimo.pen import SS, circle
 
 W, H = 1080, 1920
 
 
-class Style:
-    name = "a1"
+class Theme:
+    """Base theme (``chalk``). Subclasses override colours and drawing hooks."""
+
+    name = "chalk"
     bg_color = (10, 10, 12)
-    stroke = dict(bg=(10, 10, 12), ink=(238, 238, 232), dim=(140, 140, 136), accent=(255, 205, 60),
-                  red=(236, 84, 72), green=(112, 212, 124))
-    text = dict(ink=(238, 238, 232), dim=(140, 140, 136), accent=(255, 205, 60), red=(236, 84, 72),
-                green=(112, 212, 124))
-    text_stroke = None                      # (width_px, colour)
-    caption = dict(color=(236, 236, 230), hl=(255, 205, 60), stroke=None, index=2)
+    # Palette for drawn objects.
+    stroke = dict(
+        bg=(10, 10, 12),
+        ink=(238, 238, 232),
+        dim=(140, 140, 136),
+        accent=(255, 205, 60),
+        red=(236, 84, 72),
+        green=(112, 212, 124),
+    )
+    # Palette for text placed in the scene.
+    text = dict(
+        ink=(238, 238, 232), dim=(140, 140, 136), accent=(255, 205, 60), red=(236, 84, 72), green=(112, 212, 124)
+    )
+    text_stroke = None  # (width_px, colour) outline around scene text
+    caption = dict(color=(236, 236, 230), highlight=(255, 205, 60), stroke=None, weight=2)
     fig_color = (238, 238, 232)
     fig_width = 1.0
     head_fill = (10, 10, 12)
-    look = {}
+    look: dict = {}
+    decors: tuple = ()
 
     def background(self):
+        """Full-frame background image at supersampled size, or None for a plain colour."""
         return None
 
     def variant(self, decor):
-        """Theme adjusted for a scene decor (only A2 has decors)."""
+        """This theme adjusted for a scene decor. Only ``pop`` has decors; other themes ignore them,
+        so one scene file renders in every theme."""
         return self
 
     def ground(self, pen, y, t):
         pen.line([(-400, y + 3), (1480, y + 3)], 4, self.stroke["dim"], amp=1.0, seed=1)
 
     def decor(self, pen, t, ground):
-        pass
+        """Animated scenery drawn after the ground (the cave campfire, for example)."""
 
     @property
     def head_k(self):
         return self.look.get("head_k", 1.0)
 
 
-class B1(Style):
-    name = "b1"
+class Ink(Theme):
+    name = "ink"
     bg_color = (252, 252, 249)
-    stroke = dict(bg=(252, 252, 249), ink=(24, 24, 24), dim=(125, 125, 122), accent=(214, 52, 42),
-                  red=(214, 52, 42), green=(56, 150, 80))
+    stroke = dict(
+        bg=(252, 252, 249),
+        ink=(24, 24, 24),
+        dim=(125, 125, 122),
+        accent=(214, 52, 42),
+        red=(214, 52, 42),
+        green=(56, 150, 80),
+    )
     text = dict(ink=(24, 24, 24), dim=(120, 120, 118), accent=(214, 52, 42), red=(214, 52, 42), green=(56, 150, 80))
-    caption = dict(color=(95, 95, 95), hl=None, stroke=None, index=1)
+    caption = dict(color=(95, 95, 95), highlight=None, stroke=None, weight=1)
     fig_color = (24, 24, 24)
     head_fill = (252, 252, 249)
     look = dict(head_k=1.45, brows=True)
@@ -105,8 +134,14 @@ def _rays(img, sx, sy, colour, strength=40):
     d = ImageDraw.Draw(m)
     for k, ang in enumerate((-70, -52, -38, -22, -8, 8, 26, 44, 62)):
         a0, a1 = math.radians(90 + ang - 4), math.radians(90 + ang + 4)
-        d.polygon([(sx, sy), (sx + math.cos(a0) * 1800, sy + math.sin(a0) * 1800),
-                   (sx + math.cos(a1) * 1800, sy + math.sin(a1) * 1800)], fill=strength + 12 * (k % 2))
+        d.polygon(
+            [
+                (sx, sy),
+                (sx + math.cos(a0) * 1800, sy + math.sin(a0) * 1800),
+                (sx + math.cos(a1) * 1800, sy + math.sin(a1) * 1800),
+            ],
+            fill=strength + 12 * (k % 2),
+        )
     m = m.filter(ImageFilter.GaussianBlur(25))
     return Image.composite(Image.new("RGB", (W, H), colour), img, m)
 
@@ -125,27 +160,70 @@ def _skyline(d, rng, y_top, y_var, colour, windows=None, wmin=70, wmax=150):
         x += w + int(rng.integers(4, 18))
 
 
-def _bg_montagne():
-    a = _gradient([(0, (78, 112, 168)), (520, (150, 172, 205)), (980, (250, 218, 168)), (1250, (246, 206, 150)),
-                   (1920, (240, 196, 140))])
+def _bg_mountains():
+    a = _gradient(
+        [
+            (0, (78, 112, 168)),
+            (520, (150, 172, 205)),
+            (980, (250, 218, 168)),
+            (1250, (246, 206, 150)),
+            (1920, (240, 196, 140)),
+        ]
+    )
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     img = _rays(img, 560, 520, (255, 246, 214))
-    img = _soft(img, [(150, 220, 260, 70, 150), (520, 140, 320, 80, 150), (900, 260, 280, 70, 150),
-                      (300, 420, 220, 50, 150), (820, 470, 240, 50, 150)], (96, 100, 124), 35)
+    img = _soft(
+        img,
+        [
+            (150, 220, 260, 70, 150),
+            (520, 140, 320, 80, 150),
+            (900, 260, 280, 70, 150),
+            (300, 420, 220, 50, 150),
+            (820, 470, 240, 50, 150),
+        ],
+        (96, 100, 124),
+        35,
+    )
     d = ImageDraw.Draw(img)
-    d.polygon([(-20, 1150), (120, 1010), (260, 1090), (420, 960), (600, 1080), (760, 990), (930, 1070), (1100, 980),
-               (1100, H), (-20, H)], fill=(158, 162, 186))
-    d.polygon([(-20, 1180), (180, 1080), (330, 1150), (520, 1060), (700, 1160), (880, 1090), (1100, 1150), (1100, H),
-               (-20, H)], fill=(112, 124, 132))
+    d.polygon(
+        [
+            (-20, 1150),
+            (120, 1010),
+            (260, 1090),
+            (420, 960),
+            (600, 1080),
+            (760, 990),
+            (930, 1070),
+            (1100, 980),
+            (1100, H),
+            (-20, H),
+        ],
+        fill=(158, 162, 186),
+    )
+    d.polygon(
+        [
+            (-20, 1180),
+            (180, 1080),
+            (330, 1150),
+            (520, 1060),
+            (700, 1160),
+            (880, 1090),
+            (1100, 1150),
+            (1100, H),
+            (-20, H),
+        ],
+        fill=(112, 124, 132),
+    )
     d.polygon([(-20, 1220), (1100, 1210), (1100, H), (-20, H)], fill=(96, 112, 104))
     return img
 
 
-def _bg_ville():
+def _bg_city():
     a = _gradient([(0, (96, 140, 200)), (700, (176, 200, 232)), (1100, (246, 214, 182)), (1920, (240, 200, 160))])
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
-    img = _soft(img, [(200, 260, 240, 55, 140), (760, 180, 300, 60, 140), (520, 470, 200, 40, 110)],
-                (255, 255, 255), 30)
+    img = _soft(
+        img, [(200, 260, 240, 55, 140), (760, 180, 300, 60, 140), (520, 470, 200, 40, 110)], (255, 255, 255), 30
+    )
     d = ImageDraw.Draw(img)
     rng = np.random.default_rng(11)
     _skyline(d, rng, 640, 320, (170, 180, 206), wmin=60, wmax=130)
@@ -153,12 +231,12 @@ def _bg_ville():
     return img
 
 
-def _bg_bureau():
+def _bg_office():
     a = _gradient([(0, (232, 222, 200)), (1250, (242, 232, 212)), (1920, (230, 218, 196))])
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     img = _soft(img, [(790, 760, 420, 380, 90)], (255, 250, 236), 80)
     d = ImageDraw.Draw(img)
-    # window with city view
+    # Window with a city view.
     x0, y0, x1, y1 = 600, 500, 990, 1000
     glass = _gradient([(0, (140, 190, 236)), (y1, (214, 230, 244))])
     win = Image.fromarray(glass[y0:y1, x0:x1].clip(0, 255).astype(np.uint8))
@@ -175,37 +253,50 @@ def _bg_bureau():
     d.line(((x0 + x1) // 2, y0, (x0 + x1) // 2, y1), fill=(120, 92, 70), width=10)
     d.line((x0, (y0 + y1) // 2, x1, (y0 + y1) // 2), fill=(120, 92, 70), width=10)
     d.rectangle((x0 - 30, y1 + 14, x1 + 30, y1 + 34), fill=(244, 238, 226), outline=(150, 120, 96), width=4)
-    # framed picture
+    # Framed picture.
     d.rectangle((110, 540, 330, 740), fill=(250, 244, 230), outline=(92, 72, 56), width=12)
     d.polygon([(140, 712), (200, 620), (250, 690), (280, 650), (302, 712)], fill=(112, 150, 120))
     d.ellipse((250, 570, 290, 610), fill=(246, 190, 80))
-    # shelf with books
+    # Shelf with books.
     d.rectangle((80, 900, 420, 916), fill=(140, 104, 76))
     bx = 96
-    for w, h, c in ((26, 96, (196, 86, 70)), (22, 84, (82, 120, 170)), (30, 104, (230, 180, 70)), (20, 78, (100, 150, 110)),
-                    (34, 92, (150, 96, 140)), (24, 88, (210, 120, 60))):
+    for w, h, c in (
+        (26, 96, (196, 86, 70)),
+        (22, 84, (82, 120, 170)),
+        (30, 104, (230, 180, 70)),
+        (20, 78, (100, 150, 110)),
+        (34, 92, (150, 96, 140)),
+        (24, 88, (210, 120, 60)),
+    ):
         d.rectangle((bx, 900 - h, bx + w, 900), fill=c, outline=(70, 56, 46), width=2)
         bx += w + 4
-    d.polygon([(bx + 20, 900), (bx + 50, 812), (bx + 74, 818), (bx + 46, 900)], fill=(120, 150, 196), outline=(70, 56, 46))
+    d.polygon(
+        [(bx + 20, 900), (bx + 50, 812), (bx + 74, 818), (bx + 46, 900)], fill=(120, 150, 196), outline=(70, 56, 46)
+    )
     return img
 
 
-def _bg_chambre():
+def _bg_bedroom():
     a = _gradient([(0, (186, 206, 228)), (1250, (204, 220, 236)), (1920, (190, 206, 224))])
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     d = ImageDraw.Draw(img)
     for x in range(0, W, 90):
         d.line((x, 0, x, G), fill=(196, 214, 234), width=30)
-    # poster
+    # Poster.
     d.rectangle((120, 520, 360, 840), fill=(250, 210, 90), outline=(70, 60, 60), width=6)
-    star = [(240 + (60 if i % 2 == 0 else 26) * math.cos(-math.pi / 2 + i * math.pi / 5),
-             670 + (60 if i % 2 == 0 else 26) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+    star = [
+        (
+            240 + (60 if i % 2 == 0 else 26) * math.cos(-math.pi / 2 + i * math.pi / 5),
+            670 + (60 if i % 2 == 0 else 26) * math.sin(-math.pi / 2 + i * math.pi / 5),
+        )
+        for i in range(10)
+    ]
     d.polygon(star, fill=(232, 96, 70))
-    # small window
+    # Small window.
     d.rectangle((640, 520, 940, 820), fill=(160, 200, 240), outline=(245, 245, 250), width=18)
     d.line((790, 520, 790, 820), fill=(245, 245, 250), width=10)
     d.ellipse((690, 560, 760, 600), fill=(255, 255, 255))
-    # bed on the right
+    # Bed on the right.
     d.rounded_rectangle((760, 960, 1120, 1250), radius=30, fill=(150, 108, 88), outline=(90, 64, 50), width=6)
     d.rounded_rectangle((740, 1110, 1120, 1250), radius=16, fill=(246, 246, 250), outline=(90, 64, 50), width=5)
     d.rounded_rectangle((780, 1076, 900, 1130), radius=20, fill=(250, 250, 252), outline=(90, 64, 50), width=4)
@@ -213,7 +304,7 @@ def _bg_chambre():
     return img
 
 
-def _bg_plage():
+def _bg_beach():
     a = _gradient([(0, (60, 150, 222)), (700, (140, 200, 238)), (1020, (210, 236, 248)), (1920, (210, 236, 248))])
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     img = _soft(img, [(820, 420, 200, 200, 120)], (255, 244, 200), 60)
@@ -226,9 +317,9 @@ def _bg_plage():
     for k, yy in enumerate(range(1050, G, 45)):
         for x in range(-40 + (k % 2) * 60, W, 140):
             d.arc((x, yy - 10, x + 60, yy + 10), 200, 340, fill=(150, 210, 236), width=4)
-    # palm tree on the left
+    # Palm tree on the left.
     trunk = [(90 + 40 * math.sin(u * 1.4) + u * 70, G - u * 470) for u in [i / 12 for i in range(13)]]
-    for (p, q) in zip(trunk, trunk[1:]):
+    for p, q in zip(trunk, trunk[1:]):
         d.line((p, q), fill=(140, 96, 56), width=30)
     tx, ty = trunk[-1]
     for ang, ln in ((-160, 200), (-125, 220), (-80, 170), (-40, 220), (-5, 190), (170, 150)):
@@ -240,7 +331,7 @@ def _bg_plage():
     return img
 
 
-def _bg_nuit():
+def _bg_night():
     a = _gradient([(0, (10, 16, 42)), (800, (30, 40, 90)), (G, (66, 60, 112)), (1920, (40, 40, 80))])
     img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     d = ImageDraw.Draw(img)
@@ -255,9 +346,13 @@ def _bg_nuit():
     d.ellipse((860, 490, 1000, 630), fill=(250, 244, 214))
     m = _gradient([(0, (10, 16, 42)), (800, (30, 40, 90))])
     d.ellipse((895, 470, 1035, 610), fill=tuple(int(c) for c in m[540, 0]))
-    d.polygon([(-20, 1130), (200, 1040), (420, 1110), (640, 1020), (880, 1100), (1100, 1050), (1100, H), (-20, H)],
-              fill=(34, 40, 78))
-    d.polygon([(-20, 1190), (260, 1130), (560, 1180), (820, 1120), (1100, 1170), (1100, H), (-20, H)], fill=(24, 30, 60))
+    d.polygon(
+        [(-20, 1130), (200, 1040), (420, 1110), (640, 1020), (880, 1100), (1100, 1050), (1100, H), (-20, H)],
+        fill=(34, 40, 78),
+    )
+    d.polygon(
+        [(-20, 1190), (260, 1130), (560, 1180), (820, 1120), (1100, 1170), (1100, H), (-20, H)], fill=(24, 30, 60)
+    )
     return img
 
 
@@ -269,8 +364,15 @@ def _bg_studio():
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
-BACKDROPS = {"montagne": _bg_montagne, "ville": _bg_ville, "bureau": _bg_bureau, "chambre": _bg_chambre,
-             "plage": _bg_plage, "nuit": _bg_nuit, "studio": _bg_studio}
+BACKDROPS = {
+    "mountains": _bg_mountains,
+    "city": _bg_city,
+    "office": _bg_office,
+    "bedroom": _bg_bedroom,
+    "beach": _bg_beach,
+    "night": _bg_night,
+    "studio": _bg_studio,
+}
 
 
 @lru_cache(maxsize=16)
@@ -278,35 +380,43 @@ def _backdrop(name):
     return BACKDROPS[name]().resize((W * SS, H * SS), Image.BICUBIC)
 
 
-class A2(Style):
-    name = "a2"
-    decor_name = "montagne"
+class Pop(Theme):
+    name = "pop"
+    decor_name = "mountains"
     bg_color = (120, 160, 205)
-    stroke = dict(bg=(250, 246, 236), ink=(30, 30, 36), dim=(70, 76, 92), accent=(232, 92, 34),
-                  red=(205, 45, 40), green=(46, 140, 70))
-    text = dict(ink=(255, 255, 255), dim=(232, 232, 232), accent=(255, 205, 60), red=(255, 96, 80),
-                green=(130, 230, 140))
+    stroke = dict(
+        bg=(250, 246, 236),
+        ink=(30, 30, 36),
+        dim=(70, 76, 92),
+        accent=(232, 92, 34),
+        red=(205, 45, 40),
+        green=(46, 140, 70),
+    )
+    text = dict(
+        ink=(255, 255, 255), dim=(232, 232, 232), accent=(255, 205, 60), red=(255, 96, 80), green=(130, 230, 140)
+    )
     text_stroke = (5, (28, 28, 34))
-    caption = dict(color=(255, 255, 255), hl=(255, 205, 60), stroke=(4, (20, 20, 26)), index=2)
+    caption = dict(color=(255, 255, 255), highlight=(255, 205, 60), stroke=(4, (20, 20, 26)), weight=2)
     fig_color = (28, 28, 34)
     head_fill = (255, 255, 255)
     look = dict(head_k=1.1, hat=(210, 58, 48), shirt=(240, 186, 44), shoes=(40, 34, 34))
 
-    _variants = {}
+    decors = tuple(BACKDROPS)
+    _variants: dict = {}
 
     def variant(self, decor):
-        decor = decor or "montagne"
+        decor = decor or "mountains"
         if decor not in BACKDROPS:
-            raise SystemExit(f"Décor inconnu {decor!r}. Décors A2 : {', '.join(BACKDROPS)}")
-        if decor not in A2._variants:
-            v = A2()
+            raise SystemExit(unknown_decor(decor))
+        if decor not in Pop._variants:
+            v = Pop()
             v.decor_name = decor
-            if decor == "nuit":  # light lines on a dark sky
+            if decor == "night":  # light lines on a dark sky
                 v.stroke = dict(self.stroke, ink=(236, 232, 222), dim=(170, 176, 206), bg=(56, 66, 110))
                 v.fig_color = (236, 232, 222)
                 v.head_fill = (52, 62, 104)
-            A2._variants[decor] = v
-        return A2._variants[decor]
+            Pop._variants[decor] = v
+        return Pop._variants[decor]
 
     def background(self):
         return _backdrop(self.decor_name)
@@ -318,7 +428,7 @@ class A2(Style):
     def _band(pen, y, colour):
         pen.poly_fill([(-400, y), (1480, y), (1480, y + 1000), (-400, y + 1000)], colour)
 
-    def _ground_montagne(self, pen, y):
+    def _ground_mountains(self, pen, y):
         self._band(pen, y, (60, 64, 76))
         for i, (x, w) in enumerate(((60, 90), (310, 60), (560, 110), (840, 70), (1010, 80))):
             pen.line([(x, y + 40), (x + 18, y + 110), (x - 6, y + 190)], 4, (40, 42, 52), amp=1.0, seed=70 + i)
@@ -326,7 +436,7 @@ class A2(Style):
         pen.line([(-400, y + 4), (1480, y + 4)], 14, (98, 142, 74), amp=1.6, seed=2)
         pen.line([(-400, y - 2), (1480, y - 2)], 4, (30, 30, 36), amp=1.2, seed=3)
 
-    def _ground_ville(self, pen, y):
+    def _ground_city(self, pen, y):
         self._band(pen, y, (190, 186, 176))
         pen.poly_fill([(-400, y + 46), (1480, y + 46), (1480, y + 1000), (-400, y + 1000)], (66, 68, 78))
         pen.line([(-400, y + 46), (1480, y + 46)], 8, (120, 118, 112), wob=False)
@@ -336,78 +446,134 @@ class A2(Style):
             pen.line([(x, y), (x, y + 46)], 2, (160, 156, 148), wob=False)
         pen.line([(-400, y - 2), (1480, y - 2)], 4, (30, 30, 36), amp=1.0, seed=3)
 
-    def _ground_bureau(self, pen, y):
+    def _ground_office(self, pen, y):
         pen.poly_fill([(-400, y - 30), (1480, y - 30), (1480, y), (-400, y)], (250, 246, 238))
         pen.line([(-400, y - 30), (1480, y - 30)], 3, (150, 124, 100), wob=False)
         self._band(pen, y, (176, 126, 86))
         for k, dy in enumerate((40, 95, 160, 240, 330)):
             pen.line([(-400, y + dy), (1480, y + dy)], 3, (148, 102, 66), wob=False)
             for x in range(-400 + (k % 2) * 110, 1480, 220):
-                pen.line([(x, y + dy - (dy - (40, 95, 160, 240, 330)[k - 1] if k else dy)), (x, y + dy)], 3,
-                         (148, 102, 66), wob=False)
+                pen.line(
+                    [(x, y + dy - (dy - (40, 95, 160, 240, 330)[k - 1] if k else dy)), (x, y + dy)],
+                    3,
+                    (148, 102, 66),
+                    wob=False,
+                )
         pen.line([(-400, y), (1480, y)], 4, (30, 30, 36), amp=1.0, seed=3)
 
-    def _ground_chambre(self, pen, y):
+    def _ground_bedroom(self, pen, y):
         self._band(pen, y, (196, 170, 156))
-        pen.poly_fill([(x, y + 70 + 46 * math.sin(a)) for x, a in
-                       [(540 + 380 * math.cos(a), a) for a in [i * 2 * math.pi / 40 for i in range(40)]]], (206, 128, 116))
-        pen.line([(540 + 300 * math.cos(a), y + 70 + 34 * math.sin(a)) for a in [i * 2 * math.pi / 40 for i in range(41)]],
-                 4, (236, 200, 180), wob=False)
+        pen.poly_fill(
+            [
+                (x, y + 70 + 46 * math.sin(a))
+                for x, a in [(540 + 380 * math.cos(a), a) for a in [i * 2 * math.pi / 40 for i in range(40)]]
+            ],
+            (206, 128, 116),
+        )
+        pen.line(
+            [(540 + 300 * math.cos(a), y + 70 + 34 * math.sin(a)) for a in [i * 2 * math.pi / 40 for i in range(41)]],
+            4,
+            (236, 200, 180),
+            wob=False,
+        )
         pen.line([(-400, y), (1480, y)], 4, (30, 30, 36), amp=1.0, seed=3)
 
-    def _ground_plage(self, pen, y):
+    def _ground_beach(self, pen, y):
         self._band(pen, y, (242, 216, 166))
         pen.line([(-400, y + 6), (1480, y + 6)], 12, (224, 192, 140), amp=2.0, seed=5)
-        for i, (x, dy) in enumerate(((80, 60), (240, 150), (400, 90), (590, 200), (760, 70), (930, 160), (330, 260),
-                                     (690, 300), (1010, 280))):
+        for x, dy in (
+            (80, 60),
+            (240, 150),
+            (400, 90),
+            (590, 200),
+            (760, 70),
+            (930, 160),
+            (330, 260),
+            (690, 300),
+            (1010, 280),
+        ):
             pen.dot(x, y + dy, 4, (206, 176, 128))
         pen.line([(-400, y), (1480, y)], 3, (30, 30, 36), amp=1.0, seed=3)
 
-    def _ground_nuit(self, pen, y):
+    def _ground_night(self, pen, y):
         self._band(pen, y, (26, 42, 44))
         pen.line([(-400, y + 4), (1480, y + 4)], 10, (44, 76, 66), amp=1.6, seed=2)
         pen.line([(-400, y - 2), (1480, y - 2)], 3, (236, 232, 222), amp=1.0, seed=3)
 
     def _ground_studio(self, pen, y):
         pen.line([(-400, y + 2), (1480, y + 2)], 4, (150, 120, 96), amp=1.2, seed=3)
-        pen.poly_fill([(x, y + 10 + 14 * math.sin(a)) for x, a in
-                       [(540 + 420 * math.cos(a), a) for a in [i * 2 * math.pi / 40 for i in range(40)]]], (226, 192, 158))
+        pen.poly_fill(
+            [
+                (x, y + 10 + 14 * math.sin(a))
+                for x, a in [(540 + 420 * math.cos(a), a) for a in [i * 2 * math.pi / 40 for i in range(40)]]
+            ],
+            (226, 192, 158),
+        )
 
 
-class A3(Style):
-    name = "a3"
+@lru_cache(maxsize=1)
+def _cave_background():
+    """Cave wall with rock strata, the cave mouth and stalactites (screen space)."""
+    a = _gradient([(0, (84, 54, 34)), (500, (128, 88, 56)), (1100, (172, 124, 80)), (1920, (150, 106, 66))])
+    n = _noise(6, 3, 2.0)[..., None] * 9 + _noise(40, 7, 18.0)[..., None] * 14
+    img = Image.fromarray((a + n).clip(0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    for k, y0 in enumerate((330, 610, 860, 1060)):
+        d.line(_wavy(y0, 18, 14, k), fill=(118, 80, 50), width=5, joint="curve")
+    # Cave mouth on the right.
+    d.ellipse((860, 880, 1340, 1700), fill=(62, 38, 24))
+    d.ellipse((900, 940, 1320, 1700), fill=(40, 24, 15))
+    # Stalactites.
+    for x, h, w in (
+        (40, 150, 70),
+        (170, 90, 50),
+        (330, 200, 80),
+        (520, 120, 60),
+        (700, 170, 70),
+        (880, 100, 50),
+        (1010, 190, 80),
+    ):
+        d.polygon([(x - w / 2, -5), (x + w / 2, -5), (x + 6, h)], fill=(70, 44, 28))
+    return img.resize((W * SS, H * SS), Image.BICUBIC)
+
+
+class Cave(Theme):
+    name = "cave"
     bg_color = (150, 105, 65)
-    stroke = dict(bg=(232, 210, 168), ink=(34, 24, 16), dim=(96, 64, 40), accent=(255, 206, 80),
-                  red=(196, 40, 30), green=(70, 130, 50))
-    text = dict(ink=(255, 248, 230), dim=(236, 220, 196), accent=(255, 206, 80), red=(255, 110, 80),
-                green=(160, 230, 120))
+    stroke = dict(
+        bg=(232, 210, 168),
+        ink=(34, 24, 16),
+        dim=(96, 64, 40),
+        accent=(255, 206, 80),
+        red=(196, 40, 30),
+        green=(70, 130, 50),
+    )
+    text = dict(
+        ink=(255, 248, 230), dim=(236, 220, 196), accent=(255, 206, 80), red=(255, 110, 80), green=(160, 230, 120)
+    )
     text_stroke = (5, (40, 26, 16))
-    caption = dict(color=(255, 248, 232), hl=(255, 206, 80), stroke=(4, (36, 22, 12)), index=2)
+    caption = dict(color=(255, 248, 232), highlight=(255, 206, 80), stroke=(4, (36, 22, 12)), weight=2)
     fig_color = (34, 24, 16)
     head_fill = (248, 238, 216)
     look = dict(head_k=1.15, hair=True, tunic=(224, 152, 62), spots=(104, 60, 24), brows=True)
 
-    @lru_cache(maxsize=1)
     def background(self):
-        a = _gradient([(0, (84, 54, 34)), (500, (128, 88, 56)), (1100, (172, 124, 80)), (1920, (150, 106, 66))])
-        n = _noise(6, 3, 2.0)[..., None] * 9 + _noise(40, 7, 18.0)[..., None] * 14
-        img = Image.fromarray((a + n).clip(0, 255).astype(np.uint8))
-        d = ImageDraw.Draw(img)
-        for k, y0 in enumerate((330, 610, 860, 1060)):
-            d.line(_wavy(y0, 18, 14, k), fill=(118, 80, 50), width=5, joint="curve")
-        # cave mouth on the right
-        d.ellipse((860, 880, 1340, 1700), fill=(62, 38, 24))
-        d.ellipse((900, 940, 1320, 1700), fill=(40, 24, 15))
-        # stalactites
-        for x, h, w in ((40, 150, 70), (170, 90, 50), (330, 200, 80), (520, 120, 60), (700, 170, 70), (880, 100, 50),
-                        (1010, 190, 80)):
-            d.polygon([(x - w / 2, -5), (x + w / 2, -5), (x + 6, h)], fill=(70, 44, 28))
-        return img.resize((W * SS, H * SS), Image.BICUBIC)
+        return _cave_background()
 
     def ground(self, pen, y, t):
         pen.poly_fill([(-400, y), (1480, y), (1480, y + 1000), (-400, y + 1000)], (178, 140, 94))
-        for i, (x, dy, r) in enumerate(((90, 60, 12), (260, 140, 8), (430, 80, 14), (610, 170, 9), (780, 70, 11),
-                                         (940, 150, 13), (180, 250, 10), (700, 280, 12))):
+        for i, (x, dy, r) in enumerate(
+            (
+                (90, 60, 12),
+                (260, 140, 8),
+                (430, 80, 14),
+                (610, 170, 9),
+                (780, 70, 11),
+                (940, 150, 13),
+                (180, 250, 10),
+                (700, 280, 12),
+            )
+        ):
             pen.line(circle(x, y + dy, r * 1.6, n=14, ry=r), 3, (120, 86, 56), amp=0.5, seed=90 + i)
         pen.line([(-400, y + 2), (1480, y + 2)], 5, (110, 76, 48), amp=1.6, seed=4)
 
@@ -420,16 +586,48 @@ class A3(Style):
             hgt = 120 * sc * (1 + 0.12 * math.sin(t * 13 + k) + 0.06 * math.sin(t * 29))
             sway = 10 * sc * math.sin(t * 9 + k * 1.3)
             wd = 42 * sc
-            flame = [(x - wd, y - 10), (x - wd * 0.8, y - hgt * 0.45), (x - wd * 0.3, y - hgt * 0.62),
-                     (x + sway, y - hgt), (x + wd * 0.35, y - hgt * 0.55), (x + wd * 0.75, y - hgt * 0.5),
-                     (x + wd, y - 10)]
+            flame = [
+                (x - wd, y - 10),
+                (x - wd * 0.8, y - hgt * 0.45),
+                (x - wd * 0.3, y - hgt * 0.62),
+                (x + sway, y - hgt),
+                (x + wd * 0.35, y - hgt * 0.55),
+                (x + wd * 0.75, y - hgt * 0.5),
+                (x + wd, y - 10),
+            ]
             pen.poly_fill(flame, col)
 
 
-THEMES = {"a1": Style(), "b1": B1(), "a2": A2(), "a3": A3()}
+THEMES = {"chalk": Theme(), "ink": Ink(), "pop": Pop(), "cave": Cave()}
+
+# Short codes used by earlier versions of Mimo Studio.
+ALIASES = {"a1": "chalk", "b1": "ink", "a2": "pop", "a3": "cave"}
+
+DECOR_ALIASES = {
+    "montagne": "mountains",
+    "ville": "city",
+    "bureau": "office",
+    "chambre": "bedroom",
+    "plage": "beach",
+    "nuit": "night",
+}
+
+
+def canonical(name):
+    return ALIASES.get(name, name)
+
+
+def unknown_decor(name):
+    close = difflib.get_close_matches(name, list(BACKDROPS), n=1)
+    hint = f" Did you mean {close[0]!r}?" if close else ""
+    return f"unknown decor {name!r}.{hint} Decors (pop theme): {', '.join(BACKDROPS)}"
 
 
 def get(name):
-    if name not in THEMES:
-        raise SystemExit(f"Thème inconnu {name!r}. Thèmes : {', '.join(THEMES)}")
-    return THEMES[name]
+    """A theme by name (``chalk``, ``ink``, ``pop``, ``cave``) or old code (``a1`` ...)."""
+    key = canonical(name)
+    if key not in THEMES:
+        close = difflib.get_close_matches(key, list(THEMES), n=1)
+        hint = f" Did you mean {close[0]!r}?" if close else ""
+        raise SystemExit(f"Unknown theme {name!r}.{hint} Themes: {', '.join(THEMES)}")
+    return THEMES[key]

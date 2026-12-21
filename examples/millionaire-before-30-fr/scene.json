@@ -1,0 +1,311 @@
+{
+  "title": "Millionnaire avant 30 ans en partant de 0 ? 5 idées",
+  "language": "fr",
+  "theme": "pop",
+  "text": "Partir de zéro et devenir millionnaire avant trente ans ? C'est rare, mais voici cinq idées pour mettre toutes les chances de ton côté. Un : apprends une compétence qui paie, comme la vente, le code ou le montage vidéo. Deux : vends-la. Un premier client, puis dix, puis cent. Trois : dépense moins que ce que tu gagnes, et garde au moins vingt pour cent. Quatre : investis tôt, et chaque mois. Le temps fait grossir ton argent. Cinq : crée quelque chose qui gagne de l'argent sans toi : un produit, une marque, une entreprise. Commence aujourd'hui. Ton toi de trente ans te remerciera.",
+  "output": "millionnaire-avant-30-ans.mp4",
+  "scenes": [
+    {
+      "start": 0,
+      "decor": "city",
+      "camera": {"zoom": 1.2, "center": [540, 1020]},
+      "actors": {
+        "mimo": {"x": 540}
+      },
+      "objects": {
+        "zero": {"type": "text", "text": "0 €", "size": 110, "color": "dim", "x": 270, "y": 1000},
+        "million": {"type": "text", "text": "1 000 000 €", "size": 120, "color": "accent", "x": 540, "y": 560},
+        "avant": {"type": "text", "text": "avant 30 ans", "size": 70, "x": 540, "y": 690},
+        "cinq": {"type": "text", "text": "5", "size": 360, "color": "accent", "x": 640, "y": 620},
+        "idees": {"type": "text", "text": "idées", "size": 84, "x": 640, "y": 850}
+      },
+      "actions": [
+        {"at": "zéro", "who": "zero", "do": "pop"},
+        {"at": "zéro", "who": "mimo", "do": "pose", "pose": "sad"},
+        {
+          "at": "millionnaire",
+          "who": "camera",
+          "do": "zoom",
+          "zoom": 1.0,
+          "center": [540, 960],
+          "duration": 0.5
+        },
+        {"at": "millionnaire", "who": "million", "do": "pop"},
+        {"at": "millionnaire", "who": "mimo", "do": "pose", "pose": "surprised", "duration": 0.2},
+        {"at": "avant", "who": "avant", "do": "pop"},
+        {"at": "rare", "who": "mimo", "do": "pose", "pose": "shrug"},
+        {"at": "rare", "who": "million", "do": "shake"},
+        {"at": "mais", "who": "zero", "do": "vanish"},
+        {"at": "mais", "who": "million", "do": "vanish"},
+        {"at": "mais", "who": "avant", "do": "vanish"},
+        {"at": "mais", "who": "mimo", "do": "pose", "pose": "neutral"},
+        {"at": "mais", "who": "mimo", "do": "walk", "to": 270, "duration": 0.7},
+        {"at": "cinq", "who": "cinq", "do": "pop", "duration": 0.45},
+        {"at": "idées", "who": "idees", "do": "pop"},
+        {"at": "chances", "who": "mimo", "do": "pose", "pose": "point_up"}
+      ]
+    },
+    {
+      "start": "Un",
+      "decor": "bedroom",
+      "actors": {
+        "mimo": {"x": 540, "pose": "neutral"}
+      },
+      "objects": {
+        "num": {"type": "text", "text": "1", "size": 220, "color": "accent", "x": 150, "y": 330},
+        "titre": {"type": "text", "text": "COMPÉTENCE", "size": 84, "x": 640, "y": 340},
+        "bulb": {"type": "bulb", "x": 560, "y": 700},
+        "vente": {"type": "text", "text": "vente", "size": 66, "x": 230, "y": 840},
+        "code": {"type": "text", "text": "code", "size": 66, "x": 860, "y": 800},
+        "montage": {"type": "text", "text": "montage", "size": 66, "x": 820, "y": 1060}
+      },
+      "actions": [
+        {"at": "Un", "who": "num", "do": "pop"},
+        {"at": "Un+0.15", "who": "titre", "do": "appear", "duration": 0.4},
+        {"at": "apprends", "who": "mimo", "do": "pose", "pose": "think"},
+        {"at": "compétence", "who": "bulb", "do": "pop"},
+        {"at": "paie", "who": "mimo", "do": "pose", "pose": "happy"},
+        {"at": "vente", "who": "vente", "do": "pop"},
+        {"at": "code", "who": "code", "do": "pop"},
+        {"at": "montage", "who": "montage", "do": "pop"},
+        {"at": "montage", "who": "mimo", "do": "pose", "pose": "hands_on_hips"}
+      ]
+    },
+    {
+      "start": "Deux",
+      "decor": "office",
+      "actors": {
+        "mimo": {"x": 300},
+        "c1": {"x": 1250, "facing": -1, "size": 105},
+        "c2": {"x": 1300, "facing": -1, "size": 105},
+        "c3": {"x": 1350, "facing": -1, "size": 105}
+      },
+      "objects": {
+        "num": {"type": "text", "text": "2", "size": 220, "color": "accent", "x": 150, "y": 330},
+        "titre": {"type": "text", "text": "VENDS-LA", "size": 84, "x": 600, "y": 340},
+        "clients": {"type": "text", "text": "1 client", "size": 80, "color": "accent", "x": 790, "y": 760},
+        "b1": {"type": "banknote", "w": 160, "x": 470, "y": 1205},
+        "b2": {"type": "banknote", "w": 160, "x": 485, "y": 1190, "angle": -6},
+        "b3": {"type": "banknote", "w": 160, "x": 465, "y": 1175, "angle": 5}
+      },
+      "actions": [
+        {"at": "Deux", "who": "num", "do": "pop"},
+        {"at": "Deux+0.15", "who": "titre", "do": "appear", "duration": 0.4},
+        {"at": "vends-la", "who": "mimo", "do": "pose", "pose": "point"},
+        {"at": "premier", "who": "c1", "do": "walk", "to": 720, "duration": 0.9},
+        {"at": "client", "who": "clients", "do": "pop"},
+        {"at": "client", "who": "b1", "do": "drop"},
+        {"at": "dix", "who": "c2", "do": "walk", "to": 840, "duration": 0.6},
+        {
+          "at": "dix",
+          "who": "clients",
+          "do": "count",
+          "from": 1,
+          "to": 10,
+          "format": "{:.0f} clients",
+          "duration": 0.4,
+          "sound": "none"
+        },
+        {"at": "dix", "who": "b2", "do": "drop"},
+        {"at": "cent", "who": "c3", "do": "walk", "to": 960, "duration": 0.6},
+        {
+          "at": "cent",
+          "who": "clients",
+          "do": "count",
+          "from": 10,
+          "to": 100,
+          "format": "{:.0f} clients",
+          "duration": 0.6
+        },
+        {"at": "cent", "who": "b3", "do": "drop"},
+        {"at": "fin:cent", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    },
+    {
+      "start": "Trois",
+      "decor": "night",
+      "actors": {
+        "mimo": {"x": 300}
+      },
+      "objects": {
+        "num": {"type": "text", "text": "3", "size": 220, "color": "accent", "x": 150, "y": 330},
+        "titre": {"type": "text", "text": "ÉPARGNE", "size": 84, "x": 580, "y": 340},
+        "b1": {"type": "banknote", "w": 150, "x": 150, "y": 620},
+        "b2": {"type": "banknote", "w": 150, "x": 345, "y": 620},
+        "b3": {"type": "banknote", "w": 150, "x": 540, "y": 620},
+        "b4": {"type": "banknote", "w": 150, "x": 735, "y": 620},
+        "b5": {"type": "banknote", "w": 150, "x": 930, "y": 620},
+        "pct": {"type": "text", "text": "20 %", "size": 110, "color": "accent", "x": 700, "y": 920}
+      },
+      "actions": [
+        {"at": "Trois", "who": "num", "do": "pop"},
+        {"at": "Trois+0.15", "who": "titre", "do": "appear", "duration": 0.4},
+        {"at": "dépense", "who": "b1", "do": "pop"},
+        {"at": "dépense+0.12", "who": "b2", "do": "pop", "sound": "none"},
+        {"at": "dépense+0.24", "who": "b3", "do": "pop", "sound": "none"},
+        {"at": "dépense+0.36", "who": "b4", "do": "pop", "sound": "none"},
+        {"at": "dépense+0.48", "who": "b5", "do": "pop", "sound": "none"},
+        {"at": "dépense", "who": "mimo", "do": "pose", "pose": "think"},
+        {
+          "at": "gagnes",
+          "who": "b1",
+          "do": "move",
+          "to": [80, -150],
+          "arc": 60,
+          "angle": -30,
+          "duration": 0.6,
+          "sound": "maximize_002.ogg",
+          "volume": 0.25
+        },
+        {
+          "at": "gagnes+0.1",
+          "who": "b2",
+          "do": "move",
+          "to": [300, -150],
+          "arc": 60,
+          "angle": 25,
+          "duration": 0.6
+        },
+        {
+          "at": "gagnes+0.2",
+          "who": "b3",
+          "do": "move",
+          "to": [560, -150],
+          "arc": 60,
+          "angle": -20,
+          "duration": 0.6
+        },
+        {
+          "at": "gagnes+0.3",
+          "who": "b4",
+          "do": "move",
+          "to": [820, -150],
+          "arc": 60,
+          "angle": 30,
+          "duration": 0.6
+        },
+        {"at": "garde", "who": "b5", "do": "move", "to": [700, 760], "duration": 0.5},
+        {"at": "garde", "who": "b5", "do": "scale", "scale": 1.5, "duration": 0.5},
+        {"at": "garde", "who": "mimo", "do": "pose", "pose": "point"},
+        {"at": "vingt", "who": "pct", "do": "pop"},
+        {"at": "fin:cent", "who": "mimo", "do": "pose", "pose": "hands_on_hips"}
+      ]
+    },
+    {
+      "start": "Quatre",
+      "decor": "studio",
+      "ground": false,
+      "actors": {
+        "mimo": {"x": 200, "ground": 1250, "size": 105}
+      },
+      "objects": {
+        "num": {"type": "text", "text": "4", "size": 220, "color": "accent", "x": 150, "y": 330},
+        "titre": {"type": "text", "text": "INVESTIS", "size": 84, "x": 600, "y": 340},
+        "g": {"type": "chart", "shape": "exp", "x": 200, "y": 1250, "w": 620, "h": 520},
+        "horloge": {"type": "clock", "r": 70, "speed": 3, "x": 330, "y": 620},
+        "p1": {"type": "coin", "r": 34, "x": 330, "y": 1110},
+        "p2": {"type": "coin", "r": 34, "x": 470, "y": 1060},
+        "p3": {"type": "coin", "r": 34, "x": 600, "y": 950},
+        "p4": {"type": "coin", "r": 34, "x": 700, "y": 760}
+      },
+      "actions": [
+        {"at": "Quatre", "who": "num", "do": "pop"},
+        {"at": "Quatre+0.15", "who": "titre", "do": "appear", "duration": 0.4},
+        {"at": "investis", "who": "g", "do": "appear", "duration": 0.6},
+        {"at": "tôt", "who": "horloge", "do": "pop"},
+        {"at": "chaque", "who": "p1", "do": "pop"},
+        {"at": "mois", "who": "p2", "do": "pop"},
+        {"at": "temps", "who": "mimo", "do": "walk", "path": "g", "duration": 1.8},
+        {"at": "temps", "who": "p3", "do": "pop"},
+        {"at": "grossir", "who": "p4", "do": "pop"},
+        {"at": "grossir", "who": "camera", "do": "zoom", "zoom": 1.08, "center": [580, 930], "duration": 0.7},
+        {"at": "argent+0.4", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    },
+    {
+      "start": "Cinq",
+      "decor": "beach",
+      "actors": {
+        "mimo": {"x": 290}
+      },
+      "objects": {
+        "num": {"type": "text", "text": "5", "size": 220, "color": "accent", "x": 150, "y": 330},
+        "titre": {"type": "text", "text": "SANS TOI", "size": 84, "x": 600, "y": 340},
+        "caisse": {"type": "box", "w": 130, "h": 78, "x": 278, "y": 1250},
+        "maison": {"type": "house", "w": 260, "x": 760, "y": 1250},
+        "marque": {"type": "text", "text": "TA MARQUE", "size": 54, "color": "accent", "x": 760, "y": 880},
+        "b1": {"type": "banknote", "w": 120, "x": 770, "y": 1180},
+        "b2": {"type": "banknote", "w": 120, "x": 770, "y": 1180},
+        "b3": {"type": "banknote", "w": 120, "x": 770, "y": 1180},
+        "tel": {"type": "phone", "w": 80, "h": 140, "x": 520, "y": 720},
+        "etoile": {"type": "star", "r": 50, "x": 960, "y": 720}
+      },
+      "actions": [
+        {"at": "Cinq", "who": "num", "do": "pop"},
+        {"at": "Cinq+0.15", "who": "titre", "do": "appear", "duration": 0.4},
+        {"at": "crée", "who": "maison", "do": "appear", "duration": 0.7},
+        {"at": "crée", "who": "mimo", "do": "pose", "pose": "point"},
+        {"at": "gagne", "who": "b1", "do": "pop"},
+        {
+          "at": "gagne",
+          "who": "b1",
+          "do": "move",
+          "to": [560, 1010],
+          "arc": 120,
+          "angle": -15,
+          "duration": 0.6
+        },
+        {"at": "l'argent", "who": "b2", "do": "pop", "sound": "none"},
+        {
+          "at": "l'argent",
+          "who": "b2",
+          "do": "move",
+          "to": [960, 1000],
+          "arc": 140,
+          "angle": 18,
+          "duration": 0.6
+        },
+        {
+          "at": "sans",
+          "who": "mimo",
+          "do": "pose",
+          "pose": {"base": "sit", "mouth": 0.9, "eyes": "closed", "a1": 2.6, "e1": 2.2, "a2": -2.6, "e2": -2.2},
+          "duration": 0.4
+        },
+        {"at": "toi", "who": "b3", "do": "pop", "sound": "none"},
+        {"at": "toi", "who": "b3", "do": "move", "to": [420, 960], "arc": 160, "angle": -25, "duration": 0.7},
+        {"at": "produit", "who": "tel", "do": "pop"},
+        {"at": "marque", "who": "marque", "do": "pop"},
+        {"at": "marque", "who": "etoile", "do": "pop", "sound": "none"},
+        {"at": "entreprise", "who": "maison", "do": "shake", "sound": "none"}
+      ]
+    },
+    {
+      "start": "Commence",
+      "decor": "mountains",
+      "camera": {"zoom": 1.0, "center": [540, 960]},
+      "actors": {
+        "mimo": {"x": 180}
+      },
+      "objects": {
+        "marches": {"type": "stairs", "steps": 4, "width": 140, "height": 85, "x": 430, "y": 1250},
+        "drapeau": {"type": "flag", "h": 200, "w": 90, "color": "accent", "x": 975, "y": 910},
+        "trente": {"type": "text", "text": "30 ans", "size": 40, "color": "accent", "x": 920, "y": 1010},
+        "go": {"type": "text", "text": "Aujourd'hui.", "size": 110, "color": "accent", "x": 540, "y": 400}
+      },
+      "actions": [
+        {"at": "Commence", "who": "marches", "do": "appear", "duration": 0.6},
+        {"at": "Commence+0.3", "who": "drapeau", "do": "pop"},
+        {"at": "Commence+0.4", "who": "trente", "do": "pop", "sound": "none"},
+        {"at": "Commence", "who": "mimo", "do": "walk", "to": 360, "duration": 0.7},
+        {"at": "aujourd'hui", "who": "go", "do": "appear", "duration": 0.5},
+        {"at": "aujourd'hui+0.4", "who": "mimo", "do": "hop", "to": [500, 1165], "duration": 0.6},
+        {"at": "Ton", "who": "mimo", "do": "hop", "to": [640, 1080], "duration": 0.6},
+        {"at": "trente", "who": "mimo", "do": "hop", "to": [780, 995], "duration": 0.6},
+        {"at": "remerciera+0.1", "who": "mimo", "do": "hop", "to": [905, 910], "duration": 0.6},
+        {"at": "Ton", "who": "camera", "do": "zoom", "zoom": 1.1, "center": [640, 900], "duration": 1.8},
+        {"at": "fin:remerciera", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    }
+  ]
+}

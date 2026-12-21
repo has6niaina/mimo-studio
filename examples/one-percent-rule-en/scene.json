@@ -1,0 +1,142 @@
+{
+  "title": "The 1% rule",
+  "language": "en",
+  "text": "If you get one percent better every day, nobody notices. One day, two days… nothing changes. But after a year, you are thirty-seven times better. And if you slip one percent a day? You have almost nothing left. So, every day, just take one small step.",
+  "theme": "chalk",
+  "output": "one-percent-rule-en.mp4",
+  "scenes": [
+    {
+      "start": 0,
+      "camera": {"zoom": 1.25, "center": [430, 1000]},
+      "actors": {
+        "mimo": {"x": 380},
+        "friend": {"x": 1250, "facing": -1}
+      },
+      "objects": {
+        "plus": {"type": "text", "text": "+1%", "size": 96, "color": "accent", "x": 400, "y": 690},
+        "question": {"type": "bubble", "text": "?", "size": 60, "x": 760, "y": 800}
+      },
+      "actions": [
+        {"at": "one", "who": "plus", "do": "pop"},
+        {"at": "every", "who": "mimo", "do": "walk", "to": 440, "duration": 0.6},
+        {"at": "every", "who": "plus", "do": "move", "to": [460, 690], "duration": 0.6},
+        {"at": "end:day", "who": "mimo", "do": "pose", "pose": "hands_on_hips"},
+        {"at": "nobody", "who": "camera", "do": "zoom", "zoom": 1.0, "center": [540, 960], "duration": 0.8},
+        {"at": "nobody", "who": "friend", "do": "walk", "to": 800, "duration": 0.8},
+        {"at": "nobody+0.35", "who": "friend", "do": "pose", "pose": "think"},
+        {"at": "notices", "who": "question", "do": "pop"},
+        {"at": "notices", "who": "friend", "do": "pose", "pose": "shrug"},
+        {"at": "notices+0.2", "who": "mimo", "do": "pose", "pose": "sad"}
+      ]
+    },
+    {
+      "start": "One#2",
+      "actors": {
+        "mimo": {"x": 300}
+      },
+      "objects": {
+        "day1": {"type": "text", "text": "Day 1", "size": 72, "x": 360, "y": 640},
+        "day2": {"type": "text", "text": "Day 2", "size": 72, "x": 720, "y": 640}
+      },
+      "actions": [
+        {"at": "One", "who": "day1", "do": "pop"},
+        {"at": "One", "who": "mimo", "do": "walk", "to": 420, "duration": 0.7},
+        {"at": "two", "who": "day2", "do": "pop"},
+        {"at": "two", "who": "mimo", "do": "walk", "to": 560, "duration": 0.7},
+        {"at": "nothing", "who": "mimo", "do": "pose", "pose": "shrug"},
+        {"at": "changes", "who": "mimo", "do": "pose", "pose": "facepalm"},
+        {"at": "nothing", "who": "camera", "do": "zoom", "zoom": 1.15, "center": [560, 1000], "duration": 1.4}
+      ]
+    },
+    {
+      "start": "But",
+      "ground": false,
+      "actors": {
+        "mimo": {"x": 200, "ground": 1250, "size": 110}
+      },
+      "objects": {
+        "chart": {"type": "chart", "shape": "exp", "x": 200, "y": 1250, "w": 620, "h": 560},
+        "year": {"type": "text", "text": "1 year", "size": 46, "color": "dim", "x": 820, "y": 1300},
+        "times": {"type": "text", "text": "x1", "size": 140, "color": "accent", "x": 430, "y": 600}
+      },
+      "actions": [
+        {"at": "But", "who": "chart", "do": "appear", "duration": 0.5},
+        {"at": "after", "who": "mimo", "do": "walk", "path": "chart", "duration": 1.5},
+        {"at": "year", "who": "year", "do": "pop"},
+        {"at": "you", "who": "times", "do": "pop"},
+        {
+          "at": "thirty",
+          "who": "times",
+          "do": "count",
+          "from": 1,
+          "to": 37,
+          "format": "x{:.0f}",
+          "duration": 0.6
+        },
+        {"at": "thirty", "who": "camera", "do": "zoom", "zoom": 1.1, "center": [600, 920], "duration": 0.6},
+        {"at": "better", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    },
+    {
+      "start": "And",
+      "ground": false,
+      "actors": {
+        "mimo": {"x": 200, "ground": 712, "size": 110, "hidden": true}
+      },
+      "objects": {
+        "chart": {
+          "type": "chart",
+          "shape": "decay",
+          "k": 0.0255,
+          "color": "red",
+          "x": 200,
+          "y": 1250,
+          "w": 620,
+          "h": 560
+        },
+        "times": {"type": "text", "text": "x1", "size": 140, "color": "red", "x": 640, "y": 600}
+      },
+      "actions": [
+        {"at": "And", "who": "chart", "do": "appear", "duration": 0.5},
+        {"at": "And+0.45", "who": "mimo", "do": "show"},
+        {"at": "slip", "who": "mimo", "do": "pose", "pose": "sad"},
+        {"at": "slip", "who": "mimo", "do": "walk", "path": "chart", "duration": 2.2},
+        {"at": "have", "who": "times", "do": "pop"},
+        {
+          "at": "almost",
+          "who": "times",
+          "do": "count",
+          "from": 1,
+          "to": 0.03,
+          "format": "x{:.2f}",
+          "duration": 0.7
+        },
+        {"at": "nothing", "who": "mimo", "do": "pose", "pose": "tired"},
+        {"at": "nothing", "who": "camera", "do": "zoom", "zoom": 1.3, "center": [740, 1100], "duration": 0.7}
+      ]
+    },
+    {
+      "start": "So",
+      "camera": {"zoom": 1.0, "center": [540, 960]},
+      "actors": {
+        "mimo": {"x": 180}
+      },
+      "objects": {
+        "stairs": {"type": "stairs", "steps": 4, "width": 150, "height": 80, "x": 420, "y": 1250},
+        "plus1": {"type": "text", "text": "+1%", "size": 76, "color": "accent", "x": 495, "y": 690},
+        "plus2": {"type": "text", "text": "+2%", "size": 84, "color": "accent", "x": 645, "y": 500}
+      },
+      "actions": [
+        {"at": "So", "who": "stairs", "do": "appear", "duration": 0.6},
+        {"at": "So", "who": "camera", "do": "zoom", "zoom": 1.12, "center": [540, 980], "duration": 3.0},
+        {"at": "every", "who": "mimo", "do": "walk", "to": 340, "duration": 0.8},
+        {"at": "small", "who": "mimo", "do": "hop", "to": [495, 1170], "duration": 0.7},
+        {"at": "step+0.3", "who": "plus1", "do": "pop"},
+        {"at": "step+0.75", "who": "mimo", "do": "hop", "to": [645, 1090], "duration": 0.7},
+        {"at": "step+0.75", "who": "plus1", "do": "vanish"},
+        {"at": "step+1.15", "who": "plus2", "do": "pop"},
+        {"at": "step+1.4", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    }
+  ]
+}

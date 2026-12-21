@@ -1,51 +1,63 @@
 ---
 name: mimo-studio
-description: Crée des vidéos bonhomme (stick figure) verticales 9:16 pour TikTok, Reels et Shorts, entièrement gratuites et locales, avec Mimo, voix française Edge TTS, sous-titres mot à mot, bruitages et 4 thèmes (A2 pop couleur avec décors, A1 noir, B1 trait minimaliste, A3 caverne). À utiliser quand on demande une vidéo bonhomme, une vidéo stickman, une vidéo explicative courte ou une vidéo « Mimo » sur un sujet, un texte ou un script.
+description: Makes vertical 9:16 stick-figure explainer videos for TikTok, Reels and Shorts, free and local, with Mimo Studio - neural voice in 25+ languages (English, Spanish, French, Portuguese, Arabic, Hindi, Chinese ...), word-by-word captions, sound effects and 4 themes (pop colour with decors, chalk, ink, cave). Use when someone asks for a stick-figure, stickman or "Mimo" video, or a short explainer video, about a topic, a text or a script.
 ---
 
 # Mimo Studio
 
-Moteur maison qui transforme un fichier `scene.json` en MP4 1080×1920, 30 i/s, son à −16 LUFS.
-Tout tourne sur la machine : dessin Python (Pillow), voix Edge TTS, montage ffmpeg.
+Mimo turns a `scene.json` into a 1080 × 1920 MP4 at 30 fps and about −16 LUFS. Everything runs locally: drawing in
+Python (Pillow), voice from Edge TTS, encoding with ffmpeg.
 
-Toutes les commandes se lancent depuis le dossier de ce skill (celui qui contient ce fichier) :
+Run commands from this skill's folder (the one containing this file). If `.venv` is missing, run
+`python3 install.py` first.
 
 ```bash
-.venv/bin/python -m studio projets/<sujet>/scene.json --planche   # planche de contrôle
-.venv/bin/python -m studio projets/<sujet>/scene.json --image 4.2 # une seule image
-.venv/bin/python -m studio projets/<sujet>/scene.json             # rendu final
+.venv/bin/mimo check  projects/<topic>          # validate, resolve every word anchor
+.venv/bin/mimo sheet  projects/<topic>          # contact sheet -> projects/<topic>/review/sheet-<theme>.jpg
+.venv/bin/mimo frame  projects/<topic> 4.2      # one frame
+.venv/bin/mimo render projects/<topic>          # final video
 ```
 
-Si `.venv` n'existe pas, lance d'abord `./install.sh`. Sur macOS, ajoute `/opt/homebrew/bin` au `PATH` si `ffmpeg` est introuvable.
+On Windows the command is `.venv\Scripts\mimo`. On macOS, add `/opt/homebrew/bin` to `PATH` if ffmpeg is not found.
 
-Référence complète du format (acteurs, poses, objets, actions, caméra, décors) : [MODE-EMPLOI.md](MODE-EMPLOI.md).
-Deux exemples complets : [exemples/regle-1-pourcent/scene.json](exemples/regle-1-pourcent/scene.json) (A1, 21 s) et [exemples/millionnaire-30-ans/scene.json](exemples/millionnaire-30-ans/scene.json) (A2 avec un décor par scène, 41 s).
+Full format reference: [docs/scene-format.md](docs/scene-format.md). Languages and voices:
+[docs/languages.md](docs/languages.md). Examples: [examples/](examples/) (the same video in English, French and
+Spanish, and a 41-second French video with one decor per scene).
 
-## Déroulé d'une vidéo
+## Making a video
 
-1. **Cadrer.** Sujet, durée (30 à 45 s par défaut), thème (celui de `config.json` sinon). Parle à l'utilisateur dans sa langue ; la vidéo est en français sauf demande contraire.
-2. **Script.** Phrases courtes et parlées. Une accroche forte dans les 3 premières secondes, une idée par phrase, une fin qui appelle à l'action. Environ 2,5 mots par seconde.
-3. **Storyboard.** Pour chaque scène : le mot qui la déclenche, le décor (en A2), ce que fait Mimo, les objets qui apparaissent et sur quel mot. Chaque idée parlée doit se voir à l'écran.
-4. **Accord.** Montre le script et le storyboard, et attends un oui avant de rendre.
-5. **Écrire `projets/<sujet>/scene.json`.** Pars d'un exemple. Accroche chaque action à un mot prononcé (`"a": "mot"`) : c'est ce qui synchronise image et voix.
-6. **Planche.** Lance `--planche`, puis ouvre `projets/<sujet>/review/planche-<thème>.jpg` et regarde-la vraiment : objets qui se chevauchent, texte coupé ou caché par Mimo, action trop tôt ou trop tard, écran vide trop longtemps. Corrige et recommence. Pour un doute précis, utilise `--image T`.
-7. **Rendu final**, puis vérifie :
-   - `ffprobe` : 1080×1920, h264 + aac ;
-   - `ffmpeg -i video.mp4 -af ebur128 -f null -` : environ −16 LUFS ;
-   - une planche de la vidéo encodée (`fps=2,scale=120:-1,tile=…`) ouverte et regardée.
-8. **Livrer** la vidéo, et proposer un `publication.md` (titres, description, hashtags, commentaire épinglé).
+1. **Frame it.** Topic, length (30 to 45 s by default), theme (from `config.json` otherwise) and video language. Talk
+   to the user in their own language; make the video in the language they ask for, else the language they write in.
+2. **Script.** Short spoken sentences. A strong hook in the first 3 seconds, one idea per sentence, an ending that
+   calls to action. About 2.5 words per second (fewer for Chinese or Japanese characters).
+3. **Storyboard.** For each scene: the word that starts it, its decor (pop theme), what Mimo does, which objects
+   appear and on which word. Every spoken idea should be visible.
+4. **Approval.** Show the script and storyboard and wait for a yes before rendering.
+5. **Write `projects/<topic>/scene.json`** with English keys, starting from an example. Set `"language"`. Anchor every
+   action to a spoken word (`"at": "word"`) in the video's language: that is what keeps picture and voice in sync.
+6. **Check.** Run `mimo check` and fix every error (they include "did you mean" suggestions).
+7. **Contact sheet.** Run `mimo sheet`, open the image and really look at it: overlapping objects, text cut off or
+   hidden behind Mimo, actions too early or late, an empty screen for too long. Fix and repeat. Use `mimo frame` for
+   a precise doubt.
+8. **Render**, then verify:
+   - `ffprobe`: 1080 × 1920, h264 + aac;
+   - `ffmpeg -i video.mp4 -af ebur128 -f null -`: about −16 LUFS;
+   - a contact sheet of the encoded file (`fps=2,scale=120:-1,tile=...`), opened and looked at.
+9. **Deliver** the video, and offer a `publication.md` (titles, description, hashtags, pinned comment) in the video's
+   language.
 
-## Règles de mise en scène
+## Staging rules
 
-- Garde les sous-titres lisibles : rien d'important sous y = 1450 (zone des boutons TikTok).
-- Pas plus de 2 ou 3 objets nouveaux à la fois ; efface ou fais disparaître ce qui ne sert plus.
-- Un personnage qui arrive entre par le bord de l'écran au lieu d'apparaître d'un coup.
-- Le texte posé sur un objet doit tenir dessus (réduis `taille` plutôt que de déborder).
-- En A2, change de décor quand l'idée change ; `studio` (fond uni) convient aux graphiques et aux chiffres.
-- Polices : « × » et « → » n'existent pas ; écris « x » et dessine une `fleche`.
+- Keep captions readable: nothing important below y = 1450 (TikTok buttons).
+- No more than 2 or 3 new objects at once; remove what is no longer needed (`vanish`, `erase`).
+- A character who arrives walks in from the edge of the screen instead of popping up.
+- Text on an object must fit on it (reduce `size` rather than overflow).
+- In the pop theme, change decor when the idea changes; `studio` (plain background) suits charts and numbers.
+- Write "x" rather than "×", and draw an `arrow` object rather than typing "→": handwriting fonts lack these signs.
+- Arabic, Hebrew and Indic scripts need FriBiDi; `mimo check` warns when it is missing.
 
-## Honnêteté
+## Honesty
 
-- Dis à l'utilisateur ce que tu as vérifié : tu vois des images fixes, tu n'as ni regardé la vidéo en vitesse réelle ni écouté le son.
-- Edge TTS est gratuit mais passe par un service Microsoft non officiel : signale-le pour une chaîne monétisée.
-- Ne publie jamais une vidéo à la place de l'utilisateur.
+- Tell the user what you checked: you see still frames; you did not watch the video at real speed or hear the sound.
+- Edge TTS is free but goes through an unofficial Microsoft service: mention it for a monetised channel.
+- Never publish a video on the user's behalf.

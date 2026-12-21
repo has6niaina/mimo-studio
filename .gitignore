@@ -1,10 +1,23 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
 .DS_Store
-polices/ComicNeue-*.ttf
-projets/*
-!projets/.gitkeep
-exemples/*/audio/
-exemples/*/review/
-exemples/*/*.mp4
+
+# Fonts downloaded by `mimo fonts install`, and your own fonts
+fonts/*.ttf
+fonts/*.otf
+fonts/*.part
+
+# Your projects stay on your computer
+projects/*
+!projects/.gitkeep
+
+# Generated files in the examples
+examples/*/audio/
+examples/*/review/
+examples/*/*.mp4
+examples/*/*.bak

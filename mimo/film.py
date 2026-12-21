@@ -1,0 +1,163 @@
+"""A whole video: scene file -> narration -> scenes -> frames -> MP4."""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+from mimo import captions, encode, fonts, languages, schema, themes, voice
+from mimo.paths import config
+from mimo.scene import Scene
+from mimo.timing import Clock
+
+DEFAULT_CAPTIONS = dict(y=1470, size=52, highlight=True, enabled=True, max_width=940)
+
+
+def load_spec(path) -> dict:
+    """Read and normalise a scene file."""
+    path = Path(path)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from None
+    return schema.normalize(raw)
+
+
+class Film:
+    def __init__(self, spec_path, theme: str | None = None):
+        self.path = Path(spec_path).resolve()
+        self.dir = self.path.parent
+        self.spec = load_spec(self.path)
+        studio = config()
+        self.file_theme = themes.get(self.spec.get("theme") or studio.get("theme", "pop"))
+        self.theme = themes.get(theme) if theme else self.file_theme
+        self.language, self.voice = languages.resolve(
+            self.spec.get("language"), self.spec.get("voice"), studio.get("language", "en")
+        )
+        issues = schema.validate(self.spec, self.dir, theme)
+        errors = [i for i in issues if i.level == "error"]
+        if errors:
+            raise SystemExit(f"{self.path.name} has {len(errors)} error(s):\n" + "\n".join(map(str, errors)))
+        self.warnings = [i for i in issues if i.level == "warning"]
+
+        self.words, spoken = self._narration()
+        self.duration = round(spoken + self.spec.get("end_silence", 0.4), 2)
+        clock = Clock(self.words, spoken)
+        self.scenes, previous = [], 0.0
+        for i, scene_spec in enumerate(self.spec["scenes"]):
+            # Each scene start is searched after the previous one, so repeated words resolve in order.
+            scene = Scene(scene_spec, clock, i, previous + 0.01 if i else 0.0, self.theme, self.language)
+            self.scenes.append(scene)
+            previous = scene.start
+
+        caps = dict(DEFAULT_CAPTIONS, **(self.spec.get("captions") or {}))
+        self.caption_opts = caps
+        style = self.theme.caption
+
+        def measure(text: str) -> float:
+            return fonts.font_for(text, caps["size"], style["weight"], self.language.code).getlength(text)
+
+        self.cues = (
+            captions.build(self.words, self.spec["text"], measure, caps["max_width"], self.language)
+            if caps["enabled"]
+            else []
+        )
+
+    def _narration(self):
+        """Word timings and length of the voice, synthesised once and cached in ``audio/``."""
+        audio = self.dir / "audio"
+        rate = self.spec.get("rate", "+0%")
+        key = json.dumps([self.spec["text"], self.voice, rate], ensure_ascii=False)
+        key_file, wav = audio / "key.json", audio / "voice.wav"
+        if key_file.exists() and key_file.read_text(encoding="utf-8") == key and wav.exists():
+            words = json.loads((audio / "words.json").read_text(encoding="utf-8"))
+            return words, voice.duration_of(wav)
+        result = voice.synth(self.spec["text"], audio, voice=self.voice, rate=rate)
+        key_file.write_text(key, encoding="utf-8")
+        return result["words"], result["duration"]
+
+    # ------------------------------------------------------------------ frames
+
+    def scene_at(self, t: float) -> Scene:
+        current = self.scenes[0]
+        for scene in self.scenes:
+            if scene.start <= t:
+                current = scene
+        return current
+
+    def frame(self, img, t: float):
+        scene = self.scene_at(t)
+        background = scene.theme.background()
+        if background is not None:
+            img.paste(background)
+        scene.draw(img, t)
+        style, caps = self.theme.caption, self.caption_opts
+        for cue in self.cues:
+            if cue.start <= t < cue.end:
+                captions.draw(
+                    img, cue, t, caps["y"], caps["size"], style["color"],
+                    style["highlight"] if caps["highlight"] else None, style["stroke"], style["weight"],
+                    self.language.code,
+                )  # fmt: skip
+
+    # ------------------------------------------------------------------ outputs
+
+    def all_sfx(self) -> list[tuple]:
+        out = []
+        for i, scene in enumerate(self.scenes):
+            end = self.scenes[i + 1].start if i + 1 < len(self.scenes) else self.duration
+            out += [s for s in scene.sfx() if scene.start - 0.01 <= s[1] < end]
+        transition = self.spec.get("transition_sound")
+        if transition:
+            out += [(transition, scene.start, 0.3) for scene in self.scenes[1:]]
+        return out
+
+    def output_path(self) -> Path:
+        name = self.spec.get("output") or self.dir.name + ".mp4"
+        if self.theme.name != self.file_theme.name:
+            name = name.replace(".mp4", f"-{self.theme.name}.mp4")
+        return self.dir / name
+
+    def render(self, quiet: bool = False) -> Path:
+        out = self.output_path()
+        picture = self.dir / f"picture-{self.theme.name}.mp4"
+
+        def progress(done, total):
+            if not quiet and (done % 15 == 0 or done == total):
+                bar = "#" * int(30 * done / total)
+                print(f"\r  drawing [{bar:<30}] {done}/{total} frames", end="", file=sys.stderr, flush=True)
+
+        encode.render(picture, self.duration, self.frame, self.theme.bg_color, progress)
+        if not quiet:
+            print(file=sys.stderr)
+        music = self.spec.get("music")
+        encode.mix_and_mux(
+            picture, self.dir / "audio" / "voice.wav", self.all_sfx(), out, self.duration,
+            music=(self.dir / music["file"], music.get("volume", 0.12)) if music else None, project_dir=self.dir,
+        )  # fmt: skip
+        picture.unlink(missing_ok=True)
+        return out
+
+    def still(self, t: float, out):
+        encode.still(out, t, self.frame, self.theme.bg_color)
+
+    def sheet(self, out, step: float = 1.0, cols: int = 8):
+        """A contact sheet: one thumbnail every ``step`` seconds, with its time."""
+        count = int(self.duration / step) + 1
+        thumbs = []
+        for i in range(count):
+            t = min(i * step + 0.5 * step, self.duration - 0.05)
+            img = encode.new_canvas(self.theme.bg_color)
+            self.frame(img, t)
+            thumb = img.resize((270, 480), Image.LANCZOS)
+            ImageDraw.Draw(thumb).text((8, 6), f"{t:.1f}s", fill=(255, 90, 90))
+            thumbs.append(thumb)
+        rows = math.ceil(len(thumbs) / cols)
+        board = Image.new("RGB", (cols * 274, rows * 484), (90, 90, 90))
+        for i, thumb in enumerate(thumbs):
+            board.paste(thumb, ((i % cols) * 274 + 2, (i // cols) * 484 + 2))
+        board.save(out, quality=88)

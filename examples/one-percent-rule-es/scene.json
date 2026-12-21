@@ -1,0 +1,142 @@
+{
+  "title": "La regla del 1 %",
+  "language": "es",
+  "text": "Si mejoras un uno por ciento cada día, nadie lo nota. Un día, dos días… nada cambia. Pero al cabo de un año, eres treinta y siete veces mejor. ¿Y si retrocedes un uno por ciento al día? Casi no te queda nada. Así que, cada día, da solo un pequeño paso.",
+  "theme": "chalk",
+  "output": "one-percent-rule-es.mp4",
+  "scenes": [
+    {
+      "start": 0,
+      "camera": {"zoom": 1.25, "center": [430, 1000]},
+      "actors": {
+        "mimo": {"x": 380},
+        "friend": {"x": 1250, "facing": -1}
+      },
+      "objects": {
+        "plus": {"type": "text", "text": "+1%", "size": 96, "color": "accent", "x": 400, "y": 690},
+        "question": {"type": "bubble", "text": "?", "size": 60, "x": 760, "y": 800}
+      },
+      "actions": [
+        {"at": "uno", "who": "plus", "do": "pop"},
+        {"at": "cada", "who": "mimo", "do": "walk", "to": 440, "duration": 0.6},
+        {"at": "cada", "who": "plus", "do": "move", "to": [460, 690], "duration": 0.6},
+        {"at": "end:día", "who": "mimo", "do": "pose", "pose": "hands_on_hips"},
+        {"at": "nadie", "who": "camera", "do": "zoom", "zoom": 1.0, "center": [540, 960], "duration": 0.8},
+        {"at": "nadie", "who": "friend", "do": "walk", "to": 800, "duration": 0.8},
+        {"at": "lo", "who": "friend", "do": "pose", "pose": "think"},
+        {"at": "nota", "who": "question", "do": "pop"},
+        {"at": "nota", "who": "friend", "do": "pose", "pose": "shrug"},
+        {"at": "nota+0.2", "who": "mimo", "do": "pose", "pose": "sad"}
+      ]
+    },
+    {
+      "start": "Un#2",
+      "actors": {
+        "mimo": {"x": 300}
+      },
+      "objects": {
+        "day1": {"type": "text", "text": "Día 1", "size": 72, "x": 360, "y": 640},
+        "day2": {"type": "text", "text": "Día 2", "size": 72, "x": 720, "y": 640}
+      },
+      "actions": [
+        {"at": "Un", "who": "day1", "do": "pop"},
+        {"at": "Un", "who": "mimo", "do": "walk", "to": 420, "duration": 0.7},
+        {"at": "dos", "who": "day2", "do": "pop"},
+        {"at": "dos", "who": "mimo", "do": "walk", "to": 560, "duration": 0.7},
+        {"at": "nada", "who": "mimo", "do": "pose", "pose": "shrug"},
+        {"at": "cambia", "who": "mimo", "do": "pose", "pose": "facepalm"},
+        {"at": "nada", "who": "camera", "do": "zoom", "zoom": 1.15, "center": [560, 1000], "duration": 1.4}
+      ]
+    },
+    {
+      "start": "Pero",
+      "ground": false,
+      "actors": {
+        "mimo": {"x": 200, "ground": 1250, "size": 110}
+      },
+      "objects": {
+        "chart": {"type": "chart", "shape": "exp", "x": 200, "y": 1250, "w": 620, "h": 560},
+        "year": {"type": "text", "text": "1 año", "size": 46, "color": "dim", "x": 820, "y": 1300},
+        "times": {"type": "text", "text": "x1", "size": 140, "color": "accent", "x": 430, "y": 600}
+      },
+      "actions": [
+        {"at": "Pero", "who": "chart", "do": "appear", "duration": 0.5},
+        {"at": "cabo", "who": "mimo", "do": "walk", "path": "chart", "duration": 1.5},
+        {"at": "año", "who": "year", "do": "pop"},
+        {"at": "eres", "who": "times", "do": "pop"},
+        {
+          "at": "treinta",
+          "who": "times",
+          "do": "count",
+          "from": 1,
+          "to": 37,
+          "format": "x{:.0f}",
+          "duration": 0.6
+        },
+        {"at": "treinta", "who": "camera", "do": "zoom", "zoom": 1.1, "center": [600, 920], "duration": 0.6},
+        {"at": "mejor", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    },
+    {
+      "start": "Y#2",
+      "ground": false,
+      "actors": {
+        "mimo": {"x": 200, "ground": 712, "size": 110, "hidden": true}
+      },
+      "objects": {
+        "chart": {
+          "type": "chart",
+          "shape": "decay",
+          "k": 0.0255,
+          "color": "red",
+          "x": 200,
+          "y": 1250,
+          "w": 620,
+          "h": 560
+        },
+        "times": {"type": "text", "text": "x1", "size": 140, "color": "red", "x": 640, "y": 600}
+      },
+      "actions": [
+        {"at": "Y", "who": "chart", "do": "appear", "duration": 0.5},
+        {"at": "Y+0.45", "who": "mimo", "do": "show"},
+        {"at": "retrocedes", "who": "mimo", "do": "pose", "pose": "sad"},
+        {"at": "retrocedes", "who": "mimo", "do": "walk", "path": "chart", "duration": 2.2},
+        {"at": "Casi", "who": "times", "do": "pop"},
+        {
+          "at": "queda",
+          "who": "times",
+          "do": "count",
+          "from": 1,
+          "to": 0.03,
+          "format": "x{:.2f}",
+          "duration": 0.7
+        },
+        {"at": "nada", "who": "mimo", "do": "pose", "pose": "tired"},
+        {"at": "nada", "who": "camera", "do": "zoom", "zoom": 1.3, "center": [740, 1100], "duration": 0.7}
+      ]
+    },
+    {
+      "start": "Así",
+      "camera": {"zoom": 1.0, "center": [540, 960]},
+      "actors": {
+        "mimo": {"x": 180}
+      },
+      "objects": {
+        "stairs": {"type": "stairs", "steps": 4, "width": 150, "height": 80, "x": 420, "y": 1250},
+        "plus1": {"type": "text", "text": "+1%", "size": 76, "color": "accent", "x": 495, "y": 690},
+        "plus2": {"type": "text", "text": "+2%", "size": 84, "color": "accent", "x": 645, "y": 500}
+      },
+      "actions": [
+        {"at": "Así", "who": "stairs", "do": "appear", "duration": 0.6},
+        {"at": "Así", "who": "camera", "do": "zoom", "zoom": 1.12, "center": [540, 980], "duration": 3.0},
+        {"at": "cada", "who": "mimo", "do": "walk", "to": 340, "duration": 0.8},
+        {"at": "pequeño", "who": "mimo", "do": "hop", "to": [495, 1170], "duration": 0.7},
+        {"at": "paso+0.3", "who": "plus1", "do": "pop"},
+        {"at": "paso+0.75", "who": "mimo", "do": "hop", "to": [645, 1090], "duration": 0.7},
+        {"at": "paso+0.75", "who": "plus1", "do": "vanish"},
+        {"at": "paso+1.15", "who": "plus2", "do": "pop"},
+        {"at": "paso+1.4", "who": "mimo", "do": "pose", "pose": "victory"}
+      ]
+    }
+  ]
+}

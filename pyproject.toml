@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mimo-studio"
+version = "0.2.0"
+description = "Free stick-figure explainer videos for TikTok, Reels and Shorts, rendered locally."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Tojonirina Hasiniaina" }]
+requires-python = ">=3.9"
+dependencies = ["edge-tts>=7.0", "Pillow>=10.0", "numpy>=1.24"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Video",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "pytest>=8"]
+
+[project.scripts]
+mimo = "mimo.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/has6niaina/mimo-studio"
+
+[tool.setuptools]
+packages = ["mimo"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mimo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
