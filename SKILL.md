@@ -1,6 +1,6 @@
 ---
 name: mimo-studio
-description: Makes vertical 9:16 stick-figure explainer videos for TikTok, Reels and Shorts, free and local, with Mimo Studio - neural voice in 25+ languages (English, Spanish, French, Portuguese, Arabic, Hindi, Chinese ...), word-by-word captions, sound effects and 4 themes (pop colour with decors, chalk, ink, cave). Use when someone asks for a stick-figure, stickman or "Mimo" video, or a short explainer video, about a topic, a text or a script.
+description: Makes vertical 9:16 stick-figure explainer videos for TikTok, Reels and Shorts, free and local, with Mimo Studio - neural voice in 25+ languages (English, Spanish, French, Portuguese, Arabic, Hindi, Chinese ...), word-by-word captions, sound effects, 4 themes (pop colour with decors, chalk, ink, cave) and a cast of characters, including your own drawn or picture characters. Use when someone asks for a stick-figure, stickman or "Mimo" video, or a short explainer video, about a topic, a text or a script.
 ---
 
 # Mimo Studio
@@ -55,7 +55,13 @@ Spanish, and a 41-second French video with one decor per scene).
 - In the pop theme, change decor when the idea changes; `studio` (plain background) suits charts and numbers.
 - Write "x" rather than "×", and draw an `arrow` object rather than typing "→": handwriting fonts lack these signs.
 - Arabic, Hebrew and Indic scripts need FriBiDi; `mimo check` warns when it is missing.
-- Set `"speaker"` to the narrating actor so its mouth follows the voice.
+- Set `"speaker"` to the narrating actor so its mouth follows the voice (or `"speaks": true` on the actor who is
+  quoted in a scene).
+- Cast the story: `mimo characters` lists who can play (`lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`
+  ...). Give each role a `"character"` and keep the same character for the same person in every scene.
+- When the user describes or brings their own character, create it (`mimo character new <name> --base lina`), fill
+  `character.json` from [docs/characters.md](docs/characters.md), and check `mimo character sheet <name>` before
+  using it. Pictures they provide go next to `character.json` under `images`; read each picture first.
 - Make Mimo act what is said: an `emote` (`idea`, `?`, `!`, `heart`) on the key word, `celebrate` for a win, `fall`
   then `get_up` for a setback, `dance` for joy, `nod` or `headshake` for yes and no.
 - Use effects sparingly, for the moments that matter: one `fx` burst, a camera `punch` or a `transition` per scene

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from mimo import captions, encode, fonts, languages, schema, themes, voice
+from mimo import captions, characters, encode, fonts, languages, schema, themes, voice
 from mimo.easing import ease
 from mimo.paths import config
 from mimo.scene import Scene
@@ -48,6 +48,10 @@ class Film:
 
         self.words, spoken = self._narration()
         self.duration = round(spoken + self.spec.get("end_silence", 0.4), 2)
+        try:
+            self.cast = characters.cast_of(self.spec, self.dir)
+        except characters.CharacterError as exc:
+            raise SystemExit(f"{self.path}: {exc}") from None
         clock = Clock(self.words, spoken)
         levels = voice.mouth_levels(self.dir / "audio" / "voice.wav", encode.FPS)
 
@@ -60,8 +64,9 @@ class Film:
             # Each scene start is searched after the previous one, so repeated words resolve in order.
             after = previous + 0.01 if i else 0.0
             scene = Scene(
-                scene_spec, clock, i, after, self.theme, self.language, speaker=self.spec.get("speaker"), speech=speech
-            )
+                scene_spec, clock, i, after, self.theme, self.language, speaker=self.spec.get("speaker"),
+                speech=speech, cast=self.cast,
+            )  # fmt: skip
             self.scenes.append(scene)
             previous = scene.start
 

@@ -1,0 +1,32 @@
+{
+  "name": "Lina",
+  "description": "A curious student with a ponytail.",
+  "size": 0.95,
+  "body": {
+    "head": 1.18,
+    "torso": 0.86,
+    "neck": 0.35,
+    "shoulders": 0.18,
+    "hips": 0.09
+  },
+  "skin": "#f8dcc4",
+  "hair": {
+    "style": "ponytail",
+    "color": "#6b4226"
+  },
+  "top": {
+    "style": "tshirt",
+    "color": "#ef6f8e"
+  },
+  "bottom": {
+    "style": "pants",
+    "color": "#3f5b9e"
+  },
+  "shoes": "#f4f4f0",
+  "hands": "gloves",
+  "face": {
+    "shine": true,
+    "lashes": true,
+    "blush": "#f4a6a0"
+  }
+}

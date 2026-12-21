@@ -5,6 +5,8 @@
     mimo sheet projects/my-video        contact sheet (one picture per second)
     mimo frame projects/my-video 12.5   a single frame
     mimo render projects/my-video       the final MP4
+    mimo characters                     the cast you can use
+    mimo character sheet lina           a character in every pose and move
 
 Run ``mimo --help`` or ``mimo <command> --help`` for every option.
 """
@@ -225,6 +227,66 @@ def cmd_objects(_args):
         print(f"{kind:9} {', '.join(params)}")
 
 
+def _project_dir(args):
+    if not getattr(args, "project", None):
+        return None
+    return _scene_file(args.project).parent
+
+
+def cmd_characters(args):
+    from mimo import characters
+
+    project = _project_dir(args)
+    folders = [characters.CHARACTERS_DIR] + ([project / "characters"] if project else [])
+    for folder in folders:
+        for path in sorted(folder.glob("*/character.json")):
+            try:
+                c = characters.load_file(path)
+                kind = "images" if c.images else "drawn"
+                print(f"{path.parent.name:12} {kind:7} {c.description}")
+            except characters.CharacterError as exc:
+                print(f"{path.parent.name:12} ERROR   {exc}")
+    print('\nUse one in a scene: "actors": {"lina": {"character": "lina", "x": 300}}')
+
+
+def cmd_character(args):
+    import json
+
+    from mimo import characters, themes
+
+    project = _project_dir(args)
+    if args.action == "new":
+        folder = (project / "characters" if project else characters.CHARACTERS_DIR) / args.name
+        if (folder / "character.json").exists():
+            raise SystemExit(f"{folder / 'character.json'} already exists")
+        if args.base:
+            characters.find(args.base, project_dir=project)  # fails early on a typo
+        spec = {
+            "name": args.name.replace("-", " ").title(),
+            "description": "Describe your character in one sentence.",
+            "base": args.base or "lina",
+            "hair": {"style": "short", "color": "#3a2a20"},
+            "top": {"style": "tshirt", "color": "#4a90d9"},
+        }
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "character.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+        print(f"Created {folder / 'character.json'}")
+        print(f"Next:  edit it (see docs/characters.md), then  mimo character sheet {args.name}")
+        return
+    try:
+        character = characters.find(args.name, project_dir=project)
+    except characters.CharacterError as exc:
+        raise SystemExit(str(exc)) from None
+    if args.action == "check":
+        kind = f"{len(character.images)} image parts" if character.images else "drawn"
+        print(f"{args.name}: OK ({kind}, size {character.size:g})")
+        return
+    theme = themes.get(args.theme)
+    out = Path(args.output) if args.output else character.folder / "review" / f"sheet-{theme.name}.jpg"
+    characters.sheet(character, theme, out)
+    print(out)
+
+
 # ----------------------------------------------------------------------------- parser
 
 
@@ -280,6 +342,17 @@ def _parser() -> argparse.ArgumentParser:
     p = add("fonts", cmd_fonts, "show the font used for each script, or download free fonts")
     p.add_argument("action", nargs="?", choices=["report", "install"], default="report")
     p.add_argument("scripts", nargs="*", help="scripts to install (latin, arabic, han ...) or 'all'")
+
+    p = add("characters", cmd_characters, "list the characters you can use")
+    p.add_argument("--project", help="also list the characters of this project")
+
+    p = add("character", cmd_character, "create, check or preview a character")
+    p.add_argument("action", choices=["new", "sheet", "check"], help="new: create; sheet: picture of every move")
+    p.add_argument("name", help="character name (folder in characters/)")
+    p.add_argument("--base", help="new: start from this character (default lina; 'mimo' follows the theme)")
+    p.add_argument("--theme", default="pop", help="sheet: theme to draw in (default pop)")
+    p.add_argument("--project", help="use the characters/ folder of this project")
+    p.add_argument("-o", "--output", help="sheet: output file")
 
     add("themes", cmd_themes, "list themes and decors")
     add("poses", cmd_poses, "list figure poses")

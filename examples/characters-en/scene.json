@@ -1,0 +1,151 @@
+{
+  "title": "Never too late: the Mimo Studio cast",
+  "language": "en",
+  "theme": "pop",
+  "transition": "fade",
+  "end_silence": 1.4,
+  "output": "characters-en.mp4",
+  "text": "This is Lina. She wants to learn to code. Her boss Max laughs: too late! But Grandma Nana started at seventy. Robo explains: one small step every day. Kofi agrees, that is how he learned to run. Even Whiskers the cat learns new tricks. One year later, Lina builds her first app. It is never too late to start!",
+  "scenes": [
+    {
+      "start": 0,
+      "decor": "city",
+      "actors": {
+        "lina": {"character": "lina", "x": -100, "speaks": true}
+      },
+      "objects": {
+        "code": {"type": "text", "text": "</>", "size": 130, "color": "accent", "x": 700, "y": 760}
+      },
+      "actions": [
+        {"at": "This", "who": "lina", "do": "walk", "to": 420, "duration": 1.0},
+        {"at": "Lina", "who": "lina", "do": "wave"},
+        {"at": "code", "who": "lina", "do": "emote", "emote": "idea"},
+        {"at": "code", "who": "code", "do": "pop"},
+        {"at": "code+0.3", "who": "code", "do": "float"}
+      ]
+    },
+    {
+      "start": "Her",
+      "decor": "office",
+      "transition": "slide",
+      "actors": {
+        "lina": {"character": "lina", "x": 300, "pose": "happy"},
+        "max": {"character": "max", "x": 760, "facing": -1, "pose": "arms_crossed", "speaks": true}
+      },
+      "actions": [
+        {"at": "laughs", "who": "max", "do": "pose", "pose": "laugh"},
+        {"at": "too", "who": "max", "do": "headshake"},
+        {"at": "late", "who": "lina", "do": "pose", "pose": "sad"},
+        {"at": "late", "who": "lina", "do": "emote", "emote": "sweat"}
+      ]
+    },
+    {
+      "start": "But",
+      "decor": "bedroom",
+      "actors": {
+        "nana": {"character": "nana", "x": 360, "pose": "present", "speaks": true},
+        "lina": {"character": "lina", "x": 840, "facing": -1, "pose": "sad"}
+      },
+      "objects": {
+        "age": {"type": "text", "text": "0", "size": 150, "color": "accent", "x": 600, "y": 720}
+      },
+      "actions": [
+        {"at": "Grandma", "who": "nana", "do": "wave"},
+        {"at": "started", "who": "age", "do": "pop"},
+        {"at": "started", "who": "age", "do": "count", "from": 0, "to": 70, "duration": 1.0, "ease": "out"},
+        {"at": "seventy", "who": "lina", "do": "pose", "pose": "surprised"},
+        {"at": "seventy", "who": "lina", "do": "emote", "emote": "!"},
+        {"at": "seventy", "who": "age", "do": "pulse"}
+      ]
+    },
+    {
+      "start": "Robo",
+      "decor": "studio",
+      "transition": "circle",
+      "actors": {
+        "robo": {"character": "robo", "x": 220, "speaks": true}
+      },
+      "objects": {
+        "b1": {"type": "box", "x": 420, "y": 1210, "w": 170, "h": 80, "text": "day 1", "size": 34},
+        "b2": {"type": "box", "x": 590, "y": 1170, "w": 170, "h": 160, "text": "day 2", "size": 34},
+        "b3": {"type": "box", "x": 760, "y": 1130, "w": 170, "h": 240, "text": "day 3", "size": 34}
+      },
+      "actions": [
+        {"at": "Robo", "who": "robo", "do": "wave"},
+        {"at": "small", "who": "b1", "do": "pop"},
+        {"at": "step", "who": "b2", "do": "pop"},
+        {"at": "every", "who": "b3", "do": "pop"},
+        {"at": "step", "who": "robo", "do": "hop", "to": [420, 1170], "height": 80},
+        {"at": "every", "who": "robo", "do": "hop", "to": [590, 1090], "height": 80},
+        {"at": "day", "who": "robo", "do": "hop", "to": [760, 1010], "height": 80},
+        {"at": "end:day", "who": "robo", "do": "pose", "pose": "victory"}
+      ]
+    },
+    {
+      "start": "Kofi",
+      "decor": "beach",
+      "actors": {
+        "kofi": {"character": "kofi", "x": -120, "speaks": true}
+      },
+      "actions": [
+        {"at": "Kofi", "who": "kofi", "do": "run", "to": 560, "duration": 1.0},
+        {"at": "agrees", "who": "kofi", "do": "nod"},
+        {"at": "run", "who": "kofi", "do": "celebrate"},
+        {"at": "run", "who": "camera", "do": "punch"}
+      ]
+    },
+    {
+      "start": "Even",
+      "decor": "night",
+      "actors": {
+        "cat": {"character": "whiskers", "x": 540}
+      },
+      "actions": [
+        {"at": "Whiskers", "who": "cat", "do": "emote", "emote": "music", "duration": 2.2},
+        {"at": "learns", "who": "cat", "do": "dance", "duration": 2.0},
+        {"at": "tricks", "who": "fx", "do": "sparkles", "actor": "cat"}
+      ]
+    },
+    {
+      "start": "One",
+      "decor": "office",
+      "transition": "wipe",
+      "actors": {
+        "lina": {"character": "lina", "x": 380, "speaks": true}
+      },
+      "objects": {
+        "app": {"type": "phone", "x": 720, "y": 900, "scale": 1.3},
+        "label": {"type": "text", "text": "My first app!", "size": 64, "color": "green", "x": 700, "y": 640}
+      },
+      "actions": [
+        {"at": "builds", "who": "app", "do": "pop"},
+        {"at": "first", "who": "lina", "do": "celebrate"},
+        {"at": "app", "who": "label", "do": "pop"},
+        {"at": "app", "who": "app", "do": "wiggle"}
+      ]
+    },
+    {
+      "start": "It",
+      "decor": "city",
+      "transition": "zoom",
+      "camera": {"zoom": 1.12, "center": [540, 1060]},
+      "actors": {
+        "max": {"character": "max", "x": 130, "size": 128},
+        "nana": {"character": "nana", "x": 290, "size": 128},
+        "lina": {"character": "lina", "x": 450, "size": 128, "speaks": true},
+        "kofi": {"character": "kofi", "x": 615, "size": 128},
+        "robo": {"character": "robo", "x": 790, "size": 128},
+        "cat": {"character": "whiskers", "x": 950, "size": 128, "facing": -1}
+      },
+      "actions": [
+        {"at": "never", "who": "lina", "do": "pose", "pose": "victory"},
+        {"at": "never", "who": "kofi", "do": "wave"},
+        {"at": "never", "who": "nana", "do": "wave"},
+        {"at": "late", "who": "max", "do": "pose", "pose": "happy"},
+        {"at": "late", "who": "robo", "do": "dance", "duration": 2.0},
+        {"at": "late", "who": "cat", "do": "dance", "duration": 2.0},
+        {"at": "start", "who": "fx", "do": "confetti", "x": 540, "y": 600, "count": 60, "duration": 2.2}
+      ]
+    }
+  ]
+}

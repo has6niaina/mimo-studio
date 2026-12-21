@@ -1,0 +1,35 @@
+{
+  "name": "Mr. Tycoon",
+  "description": "A rich old businessman with a top hat and a mustache.",
+  "size": 1.0,
+  "body": {
+    "head": 1.1,
+    "torso": 0.98,
+    "neck": 0.32,
+    "shoulders": 0.23,
+    "hips": 0.11
+  },
+  "skin": "#f3d6bf",
+  "hair": "none",
+  "hat": {
+    "style": "tophat",
+    "color": "#26262c"
+  },
+  "top": {
+    "style": "suit",
+    "color": "#2a2a30"
+  },
+  "bottom": {
+    "style": "pants",
+    "color": "#2a2a30"
+  },
+  "shoes": "#141416",
+  "hands": "gloves",
+  "face": {
+    "mustache": "#e6e2dc",
+    "shine": true
+  },
+  "accessories": {
+    "tie": "#e2b13c"
+  }
+}

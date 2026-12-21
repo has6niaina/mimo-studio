@@ -83,12 +83,14 @@ def _direction(theta: float) -> tuple[float, float]:
 def solve(p: dict, s: float, look: dict | None = None) -> dict:
     """Joint positions in local space: hip at the origin, y down, facing +x.
 
-    ``look`` may set ``head_k`` (head size), ``torso_k`` and ``neck_k`` (lengths), ``shoulder_w`` and
-    ``hip_w`` (half-widths, in figure units, between the two shoulders or hips; 0 gives a classic
-    stick figure).
+    ``look`` may set ``head_k`` (head size), ``torso_k``, ``neck_k``, ``arm_k`` and ``leg_k``
+    (lengths), ``shoulder_w`` and ``hip_w`` (half-widths, in figure units, between the two shoulders
+    or hips; 0 gives a classic stick figure).
     """
     look = look or {}
     head_k = look.get("head_k", 1.0)
+    upper_arm, forearm = UPPER_ARM * look.get("arm_k", 1.0), FOREARM * look.get("arm_k", 1.0)
+    thigh_len, shin_len = THIGH * look.get("leg_k", 1.0), SHIN * look.get("leg_k", 1.0)
     hip = (0.0, 0.0)
     up = (math.sin(p["lean"]), -math.cos(p["lean"]))
     torso = TORSO * look.get("torso_k", 1.0) * (1 - 0.12 * p.get("squash", 0.0))
@@ -106,15 +108,15 @@ def solve(p: dict, s: float, look: dict | None = None) -> dict:
         joints["shoulder" + side], joints["hip" + side] = root, hip_root
         arm, bend = p["a" + side] + lean, p["e" + side]
         d1 = _direction(arm)
-        elbow = (root[0] + d1[0] * UPPER_ARM * s, root[1] + d1[1] * UPPER_ARM * s)
+        elbow = (root[0] + d1[0] * upper_arm * s, root[1] + d1[1] * upper_arm * s)
         d2 = _direction(arm + bend)
-        hand = (elbow[0] + d2[0] * FOREARM * s, elbow[1] + d2[1] * FOREARM * s)
+        hand = (elbow[0] + d2[0] * forearm * s, elbow[1] + d2[1] * forearm * s)
         joints["elbow" + side], joints["hand" + side] = elbow, hand
         thigh, knee_bend = p["h" + side], p["k" + side]
         d3 = _direction(thigh)
-        knee = (hip_root[0] + d3[0] * THIGH * s, hip_root[1] + d3[1] * THIGH * s)
+        knee = (hip_root[0] + d3[0] * thigh_len * s, hip_root[1] + d3[1] * thigh_len * s)
         d4 = _direction(thigh - knee_bend)
-        foot = (knee[0] + d4[0] * SHIN * s, knee[1] + d4[1] * SHIN * s)
+        foot = (knee[0] + d4[0] * shin_len * s, knee[1] + d4[1] * shin_len * s)
         joints["knee" + side], joints["foot" + side] = knee, foot
     tilt = p.get("tilt", 0.0)
     if tilt:
@@ -138,8 +140,8 @@ def reach(p: dict, s: float, x: float, ground: float, facing: int, target, side:
     joints = place(p, s, x, ground, facing, look)
     sx, sy = joints["shoulder" + side]
     dx, dy = (target[0] - sx) * facing, target[1] - sy
-    dist = min(math.hypot(dx, dy), (UPPER_ARM + FOREARM) * s * 0.995)
-    upper, lower = UPPER_ARM * s, FOREARM * s
+    upper, lower = UPPER_ARM * s * (look or {}).get("arm_k", 1.0), FOREARM * s * (look or {}).get("arm_k", 1.0)
+    dist = min(math.hypot(dx, dy), (upper + lower) * 0.995)
     cos_bend = (dist * dist - upper * upper - lower * lower) / (2 * upper * lower)
     bend = math.acos(max(-1.0, min(1.0, cos_bend)))
     base = math.atan2(dx, dy)  # angle from "straight down" toward the front

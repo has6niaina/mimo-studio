@@ -1,0 +1,31 @@
+{
+  "name": "Kofi",
+  "description": "A sporty, cheerful runner.",
+  "size": 1.02,
+  "body": {
+    "head": 1.12,
+    "torso": 0.9,
+    "neck": 0.35,
+    "shoulders": 0.21,
+    "hips": 0.09,
+    "legs": 1.05
+  },
+  "skin": "#8a5a3c",
+  "hair": {
+    "style": "afro",
+    "color": "#1f1a18"
+  },
+  "top": {
+    "style": "tshirt",
+    "color": "#3fae6a"
+  },
+  "bottom": {
+    "style": "shorts",
+    "color": "#2b2f3a"
+  },
+  "shoes": "#f05a3c",
+  "hands": "gloves",
+  "face": {
+    "shine": true
+  }
+}

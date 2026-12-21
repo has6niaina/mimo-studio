@@ -1,0 +1,34 @@
+{
+  "name": "Max",
+  "description": "An office worker in a suit, with glasses.",
+  "size": 1.05,
+  "body": {
+    "head": 1.1,
+    "torso": 0.95,
+    "neck": 0.35,
+    "shoulders": 0.22,
+    "hips": 0.09
+  },
+  "skin": "#f1d0b0",
+  "hair": {
+    "style": "short",
+    "color": "#2e2a2a"
+  },
+  "top": {
+    "style": "suit",
+    "color": "#33456e"
+  },
+  "bottom": {
+    "style": "pants",
+    "color": "#33456e"
+  },
+  "shoes": "#2a2224",
+  "hands": "gloves",
+  "face": {
+    "glasses": "#222226",
+    "shine": true
+  },
+  "accessories": {
+    "tie": "#d8433c"
+  }
+}

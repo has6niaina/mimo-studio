@@ -65,7 +65,7 @@ def _seed(name: str) -> int:
 
 
 class Scene:
-    def __init__(self, spec, clock, index, after, theme, language, speaker=None, speech=None):
+    def __init__(self, spec, clock, index, after, theme, language, speaker=None, speech=None, cast=None):
         self.spec, self.clock, self.index = spec, clock, index
         self.language = language
         self.theme = theme.variant(spec.get("decor"))
@@ -73,6 +73,8 @@ class Scene:
         self.ground = spec.get("ground", 1250)
         self.speaker = speaker
         self.speech = speech or (lambda t: 0.0)
+        self.cast = cast or {}
+        self._looks: dict = {}
         cam = spec.get("camera", {})
         center = cam.get("center", [540, 960])
         self.cam0 = (center[0], center[1], cam.get("zoom", 1.0))
@@ -266,12 +268,31 @@ class Scene:
 
     # ------------------------------------------------------------------ actors
 
+    def character(self, name: str):
+        """The character played by actor ``name``, or ``None`` for the theme's Mimo."""
+        who = self.actors[name].get("character")
+        if not who:
+            return None
+        if who not in self.cast:
+            from mimo import characters
+
+            self.cast[who] = characters.find(who)
+        return self.cast[who]
+
+    def look_of(self, name: str) -> dict:
+        """How actor ``name`` is drawn: its character's look in this scene's theme."""
+        if name not in self._looks:
+            character = self.character(name)
+            self._looks[name] = character.look_for(self.theme) if character else self.theme.look
+        return self._looks[name]
+
     def speaks(self, name: str) -> bool:
         return self.actors[name].get("speaks", name == self.speaker)
 
     def actor_state(self, name: str, t: float) -> dict:
         a0 = self.actors[name]
-        size = a0.get("size", 150)
+        character = self.character(name)
+        size = a0.get("size", 150 * (character.size if character else 1.0))
         st = dict(
             x=a0.get("x", 540),
             ground=a0.get("ground", self.ground),
@@ -318,7 +339,7 @@ class Scene:
                 if isinstance(target, str):
                     ts = self.object_state(target, start)
                     target = [ts["x"] + ts["dx"], ts["y"] + ts["dy"]]
-                look = self.theme.look
+                look = self.look_of(name)
                 reached = rig.reach(
                     st["pose"], size, st["x"], st["ground"], st["facing"], target, str(a.get("arm", 1)), look
                 )
@@ -422,6 +443,8 @@ class Scene:
         r = progress(t, start, start + d)
         base = st["pose"]
         to = a.get("to", [st["x"], st["ground"]])
+        if isinstance(to, (int, float)):  # "to": x jumps along the same ground
+            to = [to, st["ground"]]
         x0, g0 = st["x"], st["ground"]
         air = progress(r, 0.2, 0.8)  # 0-20 %: crouch, 20-80 %: in the air, 80-100 %: land
         if to[0] != x0:
@@ -451,7 +474,7 @@ class Scene:
     def actor_joints(self, name: str, t: float) -> dict:
         st = self.actor_state(name, t)
         x = st["x"] + st["dx"]
-        return rig.place(st["pose"], st["S"], x, st["ground"] - st["lift"], st["facing"], self.theme.look)
+        return rig.place(st["pose"], st["S"], x, st["ground"] - st["lift"], st["facing"], self.look_of(name))
 
     # ------------------------------------------------------------------ particles
 
@@ -483,7 +506,8 @@ class Scene:
         if not fx.get("actor") or fx["actor"] not in self.actors:
             return fx.get("x", 540), fx.get("y", 700)
         st = self.actor_state(fx["actor"], fx["t0"])
-        j = rig.place(st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"], self.theme.look)
+        look = self.look_of(fx["actor"])
+        j = rig.place(st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"], look)
         if fx["anchor"] == "feet":
             return st["x"], st["ground"]
         if fx["anchor"] == "body":
@@ -501,7 +525,9 @@ class Scene:
         objects = {n: self.object_state(n, t) for n in self.objects}
         actors = {n: self.actor_state(n, t) for n in self.actors}
         joints = {
-            n: rig.place(st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"], theme.look)
+            n: rig.place(
+                st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"], self.look_of(n)
+            )
             for n, st in actors.items()
         }
         for st in objects.values():
@@ -512,12 +538,12 @@ class Scene:
         for i, name in enumerate(self.objects):
             if name not in front:
                 self.draw_object(pen, img, name, objects[name], t, i)
-        for i, st in enumerate(actors.values()):
+        for i, (name, st) in enumerate(actors.items()):
             if st["visible"]:
                 figure.draw(
                     pen, st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"],
                     width=6 * st["S"] / 150 * theme.fig_width, color=theme.fig_color, seed=50 + i * 20,
-                    fill_head=theme.head_fill, look=theme.look,
+                    fill_head=theme.head_fill, look=self.look_of(name),
                 )  # fmt: skip
         for i, name in enumerate(self.objects):
             if name in front:
@@ -541,7 +567,7 @@ class Scene:
         for name, st in actors.items():
             if not st["visible"]:
                 continue
-            r = rig.HEAD_R * st["S"] * self.theme.look.get("head_k", 1.0)
+            r = rig.HEAD_R * st["S"] * self.look_of(name).get("head_k", 1.0)
             for kind, age, d in st["emotes"]:
                 effects.draw_emote(pen, kind, age, d, joints[name]["head"], r, st["facing"], palette, ink, put_text)
 

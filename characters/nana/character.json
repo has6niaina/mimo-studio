@@ -1,0 +1,30 @@
+{
+  "name": "Nana",
+  "description": "A wise grandmother with a bun and pearl earrings.",
+  "size": 0.92,
+  "body": {
+    "head": 1.15,
+    "torso": 0.85,
+    "neck": 0.3,
+    "shoulders": 0.18,
+    "hips": 0.1
+  },
+  "skin": "#f6dccb",
+  "hair": {
+    "style": "bun",
+    "color": "#c9c7cc"
+  },
+  "top": {
+    "style": "dress",
+    "color": "#8c5bb0"
+  },
+  "bottom": "none",
+  "shoes": "#5a3d2b",
+  "hands": "gloves",
+  "face": {
+    "glasses": "#7a5a3a",
+    "blush": "#f0a8a8",
+    "earrings": "#fbf6ee",
+    "shine": true
+  }
+}

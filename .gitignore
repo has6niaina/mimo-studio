@@ -21,3 +21,6 @@ examples/*/audio/
 examples/*/review/
 examples/*/*.mp4
 examples/*/*.bak
+
+# Model sheets of characters
+characters/*/review/

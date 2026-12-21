@@ -27,6 +27,7 @@ The voice is only synthesised again when the text, voice or rate changes, so che
   "end_silence": 0.4,
   "speaker": "mimo",
   "transition": "fade",
+  "characters": {},
   "scenes": [
     {"start": 0, "decor": "city", "ground": 1250, "camera": {}, "actors": {}, "objects": {}, "actions": []}
   ]
@@ -47,6 +48,7 @@ The voice is only synthesised again when the text, voice or rate changes, so che
 | `transition_sound` | sound played at every scene change | none |
 | `speaker` | the actor whose mouth moves with the narration (lip sync) | none |
 | `transition` | default transition between scenes (see [Scene transitions](#scene-transitions)) | `"cut"` |
+| `characters` | characters written inside the scene file (see [characters.md](characters.md)) | none |
 | `title`, `notes` | free text for you; not used by the renderer | |
 
 ## Time anchors
@@ -102,7 +104,9 @@ Other themes ignore `decor`, so one file renders in every theme: `mimo render my
 "actors": {"mimo": {"x": 380, "facing": 1, "pose": "neutral", "size": 150, "ground": 1250, "hidden": false}}
 ```
 
-`facing` is `1` (right) or `-1` (left). Actors are alive on their own: they breathe, blink every few seconds, and the
+`character` picks who plays the actor: `lina`, `max`, `nana`, `kofi`, `tycoon`, `whiskers`, `robo`, or your own (see
+**[characters.md](characters.md)**); without it, the actor is the theme's Mimo. `facing` is `1` (right) or `-1`
+(left). Actors are alive on their own: they breathe, blink every few seconds, and the
 `speaker` moves its mouth with the voice. `"idle": false` stops the breathing, `"blink": false` the blinking, and
 `"speaks": true` / `false` overrides lip sync for one actor.
 
@@ -126,7 +130,7 @@ A custom pose starts from one of them and changes joint angles (radians):
 |---|---|
 | `walk`, `run` | `to` (x) or `path` (name of a `chart`, `mountain` or `line` object), `reverse`, `duration`, `speed`, `backwards`, `smooth`, `ground` |
 | `pose` | `pose`, `duration`, `hold` (go back to the previous pose after n seconds) |
-| `hop`, `jump` | `to` [x, ground], `height`, `duration` |
+| `hop`, `jump` | `to` x or [x, ground], `height`, `duration` |
 | `reach` | `target` [x, y] or an object name, `arm` 1 or 2, `hold` |
 | `wave`, `talk`, `shake` | `duration`, `strength` (shake) |
 | `face` | `facing` 1 or -1 |

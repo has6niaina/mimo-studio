@@ -17,7 +17,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from mimo import effects, fonts, languages, poses, props, themes
+from mimo import characters, effects, fonts, languages, poses, props, themes
 from mimo.easing import EASINGS
 from mimo.paths import SOUNDS_DIR
 
@@ -25,13 +25,13 @@ from mimo.paths import SOUNDS_DIR
 
 TOP_KEYS = {
     "title", "notes", "text", "voice", "language", "rate", "output", "theme", "music", "captions",
-    "end_silence", "transition_sound", "transition", "speaker", "scenes",
+    "end_silence", "transition_sound", "transition", "speaker", "characters", "scenes",
 }  # fmt: skip
 MUSIC_KEYS = {"file", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
 SCENE_KEYS = {"start", "decor", "ground", "camera", "actors", "objects", "actions", "transition"}
 CAMERA_KEYS = {"zoom", "center"}
-ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden", "speaks", "idle", "blink"}
+ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden", "speaks", "idle", "blink", "character"}
 OBJECT_KEYS = {"type", "x", "y", "angle", "scale", "front"}
 ACTION_KEYS = {
     "at", "who", "do", "duration", "to", "path", "reverse", "speed", "backwards", "smooth", "pose", "hold",
@@ -298,6 +298,8 @@ class _Checker:
                 for key in ("x", "size", "ground"):
                     self.number(w, actor.get(key), key)
                 self.check_pose(w, actor.get("pose"))
+                if actor.get("character"):
+                    self.check_character(w + ".character", actor["character"])
         for name, obj in objects.items():
             self.check_object(f"{where}.objects.{name}", name, obj, language)
         clash = set(actors) & set(objects)
@@ -305,6 +307,15 @@ class _Checker:
             self.error(where, f"names used for both an actor and an object: {sorted(clash)}")
         for i, action in enumerate(scene.get("actions") or []):
             self.check_action(f"{where}.actions[{i}]", action, actors, objects)
+
+    def check_character(self, where, name):
+        if not isinstance(name, str):
+            self.error(where, f"expected a character name, got {name!r}")
+            return
+        try:
+            characters.find(name, self.spec.get("characters") or {}, self.base_dir)
+        except characters.CharacterError as exc:
+            self.error(where, str(exc))
 
     def check_pose(self, where, pose):
         if pose is None:

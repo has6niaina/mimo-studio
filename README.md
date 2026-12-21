@@ -19,6 +19,9 @@ the text with a free neural voice, adds word-by-word captions and sound effects,
   easings (back, elastic, bounce ...).
 - **27 animated objects** with effects (pulse, spin, wiggle, float, bounce, follow a path): charts, coins,
   counters, speech bubbles, clocks, flags, stairs ...
+- **Your own characters**: a cast of 8 ready to use, characters described in a few lines of JSON (hair, hats,
+  outfits, glasses, skin, proportions), or drawn by you as pictures, from a single head to a full cut-out puppet.
+  Every pose and move works with every character.
 - **Effects and camera**: confetti, sparkles, money, hearts, dust; camera zoom, shake, punch and follow; scene
   transitions (fade, wipe, slide, zoom, circle).
 - **Synchronised to the voice**: every action is anchored to a spoken word, so timing stays right when the voice
@@ -123,8 +126,26 @@ The full reference is in **[docs/scene-format.md](docs/scene-format.md)**. Bigge
 | [one-percent-rule-en](examples/one-percent-rule-en/scene.json) | English | chalk | 17 s |
 | [one-percent-rule-fr](examples/one-percent-rule-fr/scene.json) | French | chalk | 21 s |
 | [one-percent-rule-es](examples/one-percent-rule-es/scene.json) | Spanish | chalk | 22 s |
+| [characters-en](examples/characters-en/scene.json) | English | pop: the whole cast, drawn and picture characters | 22 s |
 | [showcase-en](examples/showcase-en/scene.json) | English | pop: lip sync, emotes, dance, fall, effects, transitions | 20 s |
 | [millionaire-before-30-fr](examples/millionaire-before-30-fr/scene.json) | French | pop, one decor per scene | 41 s |
+
+## Your own characters
+
+![The built-in cast](docs/images/characters.jpg)
+
+```json
+"actors": {"lina": {"character": "lina", "x": 300}, "robo": {"character": "robo", "x": 760, "facing": -1}}
+```
+
+```bash
+mimo characters                       # the cast
+mimo character new zoe --base lina    # characters/zoe/character.json: hair, outfit, colours, proportions
+mimo character sheet zoe              # Zoe in every pose and move, on one picture
+```
+
+Characters can also be made of your own PNG pictures: a head for each expression (blink, talk, happy, sad,
+surprised) and, if you like, every body part. See **[docs/characters.md](docs/characters.md)**.
 
 ## With Claude Code
 
@@ -147,6 +168,8 @@ renders, and gives you the MP4. See [SKILL.md](SKILL.md) for what it follows.
 | `mimo upgrade <project>` | rewrites an older French-key file with English keys |
 | `mimo languages` / `mimo voices es` | languages and voices |
 | `mimo themes` / `mimo poses` / `mimo objects` | what you can use in a scene |
+| `mimo characters` | the characters you can use |
+| `mimo character new\|sheet\|check <name>` | create a character, picture it in every move, check it |
 | `mimo fonts [install arabic]` | fonts per script |
 
 `<project>` is a `scene.json`, its folder, or a folder name inside `projects/`. Defaults (`theme`, `language`) are
@@ -156,13 +179,15 @@ in `config.json`.
 
 ```text
 mimo/            the engine (Python package)
+characters/      the built-in cast (character.json and pictures)
 examples/        ready-to-render scene files
 projects/        your videos (not tracked by git)
 sounds/          100 free sound effects (Kenney, CC0)
 fonts/           downloaded or custom fonts (not tracked)
-docs/            scene format and language guides
+docs/            scene format, characters and language guides
 tests/           automated tests:  python -m pytest
 SKILL.md         instructions for Claude Code
+tools/           scripts that draw the sample picture characters
 install.py       installer for macOS, Windows and Linux
 ```
 

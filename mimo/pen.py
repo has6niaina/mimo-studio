@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from PIL import ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 
 from mimo.easing import lerp_pt
 
@@ -81,6 +81,26 @@ def circle(cx, cy, r, start=-100, sweep=375, n=40, ry=None):
 def rotate(pts, cx, cy, angle):
     c, s = math.cos(angle), math.sin(angle)
     return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
+
+
+_IMAGE_CACHE: dict = {}
+
+
+def _sized(im, w: int, h: int, flip: bool, shade: float):
+    """``im`` resized (and mirrored, darkened), cached: the same parts are drawn on every frame."""
+    key = (id(im), w, h, flip, round(shade, 2))
+    if key not in _IMAGE_CACHE:
+        if len(_IMAGE_CACHE) > 400:
+            _IMAGE_CACHE.clear()
+        part = im.resize((w, h), Image.LANCZOS)
+        if flip:
+            part = part.transpose(Image.FLIP_LEFT_RIGHT)
+        if shade != 1.0:
+            alpha = part.getchannel("A")
+            part = ImageEnhance.Brightness(part.convert("RGB")).enhance(shade).convert("RGBA")
+            part.putalpha(alpha)
+        _IMAGE_CACHE[key] = part
+    return _IMAGE_CACHE[key]
 
 
 class Pen:
@@ -164,3 +184,32 @@ class Pen:
             self.poly_fill(pts, fill)
         if outline is not None:
             self.line(list(pts) + [pts[0], pts[1]], width, outline, amp=amp, seed=seed)
+
+    def image(self, im, centre, size, angle: float = 0.0, flip: bool = False, shade: float = 1.0):
+        """Paste an RGBA image centred on a world point.
+
+        ``size`` is (width, height) in world pixels, ``angle`` a counter-clockwise rotation in degrees,
+        ``flip`` mirrors it left to right and ``shade`` < 1 darkens it (for limbs on the far side).
+        """
+        w, h = (max(1, round(v * self.k * SS)) for v in size)
+        if w * h > 4000 * 4000:
+            return
+        part = _sized(im, w, h, flip, shade)
+        if abs(angle) > 0.05:
+            part = part.rotate(angle, resample=Image.BICUBIC, expand=True)
+        x, y = self.xf(*centre)
+        self.img.paste(part, (round(x * SS - part.width / 2), round(y * SS - part.height / 2)), part)
+
+    def bone(self, im, a, b, scale: float = 1.0, overlap: float = 0.2, flip: bool = False, shade: float = 1.0):
+        """Stretch an image along the segment ``a`` -> ``b``: its top goes to ``a``, its bottom to ``b``.
+
+        The image keeps its proportions; ``overlap`` lengthens it so that neighbouring parts join.
+        """
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy)
+        if length < 1:
+            return
+        h = length * (1 + overlap) * scale
+        w = h * im.width / im.height
+        centre = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        self.image(im, centre, (w, h), math.degrees(math.atan2(dx, dy)), flip, shade)
