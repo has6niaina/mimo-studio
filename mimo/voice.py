@@ -75,3 +75,28 @@ def list_voices(prefix: str = "") -> list[dict]:
     return sorted(
         (v for v in voices if v["Locale"].lower().startswith(prefix)), key=lambda v: (v["Locale"], v["ShortName"])
     )
+
+
+def mouth_levels(wav_path, fps: int = 30) -> list[float]:
+    """How open a speaking mouth should be on each video frame (0 closed ... 1 wide), from loudness."""
+    import wave
+
+    import numpy as np
+
+    with wave.open(str(wav_path), "rb") as w:
+        rate, width, channels = w.getframerate(), w.getsampwidth(), w.getnchannels()
+        raw = w.readframes(w.getnframes())
+    if width != 2:
+        return []
+    samples = np.frombuffer(raw, dtype="<i2").astype(np.float32)
+    if channels > 1:
+        samples = samples.reshape(-1, channels).mean(axis=1)
+    hop = rate // fps
+    frames = len(samples) // hop
+    if frames == 0:
+        return []
+    rms = np.sqrt((samples[: frames * hop].reshape(frames, hop) ** 2).mean(axis=1))
+    loud = np.percentile(rms[rms > 0], 95) if (rms > 0).any() else 1.0
+    level = np.clip((rms / (loud or 1.0) - 0.12) / 0.7, 0, 1) ** 0.7
+    smooth = np.convolve(level, [0.25, 0.5, 0.25], mode="same")  # no single-frame flicker
+    return [round(float(v), 3) for v in smooth]

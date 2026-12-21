@@ -36,10 +36,16 @@ class Theme:
         accent=(255, 205, 60),
         red=(236, 84, 72),
         green=(112, 212, 124),
+        blue=(110, 170, 255),
     )
     # Palette for text placed in the scene.
     text = dict(
-        ink=(238, 238, 232), dim=(140, 140, 136), accent=(255, 205, 60), red=(236, 84, 72), green=(112, 212, 124)
+        ink=(238, 238, 232),
+        dim=(140, 140, 136),
+        accent=(255, 205, 60),
+        red=(236, 84, 72),
+        green=(112, 212, 124),
+        blue=(130, 185, 255),
     )
     text_stroke = None  # (width_px, colour) outline around scene text
     caption = dict(color=(236, 236, 230), highlight=(255, 205, 60), stroke=None, weight=2)
@@ -79,8 +85,16 @@ class Ink(Theme):
         accent=(214, 52, 42),
         red=(214, 52, 42),
         green=(56, 150, 80),
+        blue=(40, 100, 200),
     )
-    text = dict(ink=(24, 24, 24), dim=(120, 120, 118), accent=(214, 52, 42), red=(214, 52, 42), green=(56, 150, 80))
+    text = dict(
+        ink=(24, 24, 24),
+        dim=(120, 120, 118),
+        accent=(214, 52, 42),
+        red=(214, 52, 42),
+        green=(56, 150, 80),
+        blue=(40, 100, 200),
+    )
     caption = dict(color=(95, 95, 95), highlight=None, stroke=None, weight=1)
     fig_color = (24, 24, 24)
     head_fill = (252, 252, 249)
@@ -391,15 +405,24 @@ class Pop(Theme):
         accent=(232, 92, 34),
         red=(205, 45, 40),
         green=(46, 140, 70),
+        blue=(58, 128, 220),
     )
     text = dict(
-        ink=(255, 255, 255), dim=(232, 232, 232), accent=(255, 205, 60), red=(255, 96, 80), green=(130, 230, 140)
+        ink=(255, 255, 255),
+        dim=(232, 232, 232),
+        accent=(255, 205, 60),
+        red=(255, 96, 80),
+        green=(130, 230, 140),
+        blue=(70, 140, 230),
     )
     text_stroke = (5, (28, 28, 34))
     caption = dict(color=(255, 255, 255), highlight=(255, 205, 60), stroke=(4, (20, 20, 26)), weight=2)
     fig_color = (28, 28, 34)
     head_fill = (255, 255, 255)
-    look = dict(head_k=1.1, hat=(210, 58, 48), shirt=(240, 186, 44), shoes=(40, 34, 34))
+    look = dict(
+        head_k=1.15, torso_k=0.88, neck_k=0.35, shoulder_w=0.2, hip_w=0.08, gloves=True, shine=True,
+        hat=(214, 60, 50), shirt=(244, 190, 46), pants=(64, 98, 168), shoes=(44, 38, 40), blush=(250, 178, 168),
+    )  # fmt: skip
 
     decors = tuple(BACKDROPS)
     _variants: dict = {}
@@ -547,15 +570,21 @@ class Cave(Theme):
         accent=(255, 206, 80),
         red=(196, 40, 30),
         green=(70, 130, 50),
+        blue=(70, 130, 190),
     )
     text = dict(
-        ink=(255, 248, 230), dim=(236, 220, 196), accent=(255, 206, 80), red=(255, 110, 80), green=(160, 230, 120)
+        ink=(255, 248, 230),
+        dim=(236, 220, 196),
+        accent=(255, 206, 80),
+        red=(255, 110, 80),
+        green=(160, 230, 120),
+        blue=(150, 200, 240),
     )
     text_stroke = (5, (40, 26, 16))
     caption = dict(color=(255, 248, 232), highlight=(255, 206, 80), stroke=(4, (36, 22, 12)), weight=2)
     fig_color = (34, 24, 16)
     head_fill = (248, 238, 216)
-    look = dict(head_k=1.15, hair=True, tunic=(224, 152, 62), spots=(104, 60, 24), brows=True)
+    look = dict(head_k=1.15, hair=True, tunic=(224, 152, 62), spots=(104, 60, 24), gloves=True, blush=(236, 170, 140))
 
     def background(self):
         return _cave_background()

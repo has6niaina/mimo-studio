@@ -2,7 +2,8 @@
 
 Each pose only lists what differs from :data:`mimo.rig.NEUTRAL`: ``a``/``e`` arm swing and elbow,
 ``h``/``k`` hip swing and knee, ``lean``, ``look`` (gaze up/down), ``mouth`` (-1 sad .. 1 smile),
-``eyes`` ("dot", "wide", "closed") and ``squash``.
+``open`` (mouth opening), ``brow`` (-1 angry .. 1 worried), ``turn`` (head turn), ``tilt`` (whole
+body), ``tears``, ``eyes`` ("dot", "wide", "closed") and ``squash``.
 """
 
 from __future__ import annotations
@@ -58,6 +59,12 @@ POSES = {
     "sit": dict(h1=1.5, k1=1.5, h2=1.4, k2=1.4, a1=0.5, e1=0.8, a2=0.3, e2=0.8),
     "leap": dict(h1=0.6, k1=1.2, h2=-0.3, k2=0.9, a1=2.4, e1=0.2, a2=-2.4, e2=-0.2, mouth=0.8),
     "hello": dict(a1=2.6, e1=0.5, a2=-0.15, mouth=0.9, look=0.2),
+    "angry": dict(a1=0.5, e1=1.9, a2=-0.45, e2=-1.8, lean=0.12, mouth=-0.5, brow=-1.5),
+    "laugh": dict(a1=0.45, e1=1.6, a2=-0.35, e2=1.5, lean=-0.15, look=0.45, mouth=1.0, open=0.7, eyes="closed"),
+    "cry": dict(a1=1.45, e1=2.2, a2=-0.2, e2=0.3, look=-0.3, mouth=-0.9, open=0.35, eyes="closed", tears=1.0),
+    "present": dict(a1=1.25, e1=-0.3, a2=-0.2, lean=-0.05, mouth=0.7, look=0.1),
+    "arms_crossed": dict(a1=0.2, e1=-1.8, a2=-0.15, e2=1.85, lean=-0.05, mouth=0.1, brow=-0.3),
+    "kneel": dict(h1=1.5, k1=1.55, h2=0.0, k2=1.55, a1=0.6, e1=0.8, a2=-0.2, e2=0.3, lean=0.1, mouth=0.4),
 }
 
 # Names used by earlier, French-only versions of Mimo Studio.
@@ -80,6 +87,12 @@ FRENCH_NAMES = {
     "assis": "sit",
     "saut": "leap",
     "salut": "hello",
+    "fache": "angry",
+    "rire": "laugh",
+    "pleure": "cry",
+    "presente": "present",
+    "bras_croises": "arms_crossed",
+    "genou": "kneel",
 }
 
 NAMES = sorted(POSES)

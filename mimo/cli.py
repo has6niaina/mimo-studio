@@ -130,6 +130,7 @@ def cmd_new(args):
         "language": lang.code,
         "theme": args.theme,
         "text": sample,
+        "speaker": "mimo",
         "scenes": [
             {
                 "start": 0,

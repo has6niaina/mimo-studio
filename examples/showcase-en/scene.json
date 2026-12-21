@@ -1,0 +1,115 @@
+{
+  "title": "Mimo Studio showcase",
+  "language": "en",
+  "theme": "pop",
+  "speaker": "mimo",
+  "transition": "fade",
+  "end_silence": 1.6,
+  "output": "showcase-en.mp4",
+  "text": "Meet Mimo. He just had a big idea! First, he saves a little money every week. The coins pile up. Then he invests, and his savings start to grow. Oops, a bad month! He falls, gets up, and keeps going. One year later? He is free. Time to dance!",
+  "scenes": [
+    {
+      "start": 0,
+      "decor": "city",
+      "actors": {
+        "mimo": {"x": -120}
+      },
+      "objects": {
+        "idea": {"type": "text", "text": "BIG IDEA!", "size": 96, "color": "accent", "x": 540, "y": 520}
+      },
+      "actions": [
+        {"at": "Meet", "who": "mimo", "do": "walk", "to": 400, "duration": 1.0},
+        {"at": "Mimo", "who": "mimo", "do": "wave"},
+        {"at": "big", "who": "mimo", "do": "pose", "pose": "point_up"},
+        {"at": "idea", "who": "mimo", "do": "emote", "emote": "idea", "duration": 1.6},
+        {"at": "idea", "who": "idea", "do": "pop"},
+        {"at": "idea+0.4", "who": "idea", "do": "pulse", "count": 3},
+        {"at": "idea", "who": "fx", "do": "sparkles", "actor": "mimo"}
+      ]
+    },
+    {
+      "start": "First",
+      "decor": "office",
+      "transition": "slide",
+      "actors": {
+        "mimo": {"x": 300, "pose": "present"}
+      },
+      "objects": {
+        "c1": {"type": "coin", "x": 720, "y": 1200},
+        "c2": {"type": "coin", "x": 724, "y": 1140},
+        "c3": {"type": "coin", "x": 716, "y": 1080},
+        "plus": {"type": "text", "text": "+$10", "size": 84, "color": "green", "x": 720, "y": 800}
+      },
+      "actions": [
+        {"at": "saves", "who": "c1", "do": "drop", "ease": "bounce", "duration": 0.6},
+        {"at": "little", "who": "c2", "do": "drop", "ease": "bounce", "duration": 0.6},
+        {"at": "money", "who": "c3", "do": "drop", "ease": "bounce", "duration": 0.6},
+        {"at": "every", "who": "plus", "do": "pop"},
+        {"at": "every", "who": "plus", "do": "float"},
+        {"at": "week", "who": "mimo", "do": "nod"},
+        {"at": "pile", "who": "c1", "do": "pulse"},
+        {"at": "pile+0.1", "who": "c2", "do": "pulse"},
+        {"at": "pile+0.2", "who": "c3", "do": "pulse"},
+        {"at": "pile", "who": "mimo", "do": "pose", "pose": "happy"}
+      ]
+    },
+    {
+      "start": "Then",
+      "decor": "studio",
+      "transition": "circle",
+      "actors": {
+        "mimo": {"x": 930, "facing": -1, "size": 120}
+      },
+      "objects": {
+        "chart": {"type": "chart", "x": 120, "y": 1250, "w": 680, "h": 600, "shape": "exp"},
+        "coin": {"type": "coin", "x": 120, "y": 1250, "r": 34, "front": true}
+      },
+      "actions": [
+        {"at": "Then", "who": "chart", "do": "appear", "duration": 0.8},
+        {"at": "invests", "who": "coin", "do": "pop"},
+        {"at": "invests+0.2", "who": "coin", "do": "follow", "path": "chart", "duration": 2.2},
+        {"at": "savings", "who": "mimo", "do": "pose", "pose": "point"},
+        {"at": "grow", "who": "camera", "do": "punch"},
+        {"at": "grow", "who": "mimo", "do": "jump"},
+        {"at": "grow+0.4", "who": "fx", "do": "sparkles", "x": 800, "y": 660}
+      ]
+    },
+    {
+      "start": "Oops",
+      "decor": "night",
+      "actors": {
+        "mimo": {"x": 380}
+      },
+      "actions": [
+        {"at": "Oops", "who": "mimo", "do": "emote", "emote": "!"},
+        {"at": "Oops", "who": "camera", "do": "shake"},
+        {"at": "bad", "who": "mimo", "do": "pose", "pose": "sad"},
+        {"at": "falls", "who": "mimo", "do": "fall"},
+        {"at": "falls+0.6", "who": "mimo", "do": "emote", "emote": "dizzy", "duration": 1.0},
+        {"at": "gets", "who": "mimo", "do": "get_up"},
+        {"at": "keeps", "who": "mimo", "do": "pose", "pose": "happy"},
+        {"at": "keeps", "who": "mimo", "do": "walk", "to": 820, "duration": 1.4},
+        {"at": "keeps", "who": "camera", "do": "follow", "target": "mimo", "zoom": 1.35}
+      ]
+    },
+    {
+      "start": "One",
+      "decor": "beach",
+      "transition": "wipe",
+      "actors": {
+        "mimo": {"x": 540}
+      },
+      "actions": [
+        {"at": "later", "who": "mimo", "do": "emote", "emote": "?", "duration": 1.0},
+        {"at": "later", "who": "mimo", "do": "pose", "pose": "think"},
+        {"at": "free", "who": "mimo", "do": "celebrate"},
+        {"at": "free+0.3", "who": "mimo", "do": "emote", "emote": "heart", "duration": 1.2},
+        {"at": "Time", "who": "mimo", "do": "pose", "pose": "laugh"},
+        {"at": "dance", "who": "mimo", "do": "dance", "duration": 2.6},
+        {"at": "dance", "who": "mimo", "do": "emote", "emote": "music", "duration": 2.4},
+        {"at": "dance", "who": "fx", "do": "hearts", "actor": "mimo"},
+        {"at": "dance", "who": "camera", "do": "zoom", "zoom": 1.15, "center": [540, 1000], "duration": 1.5}
+      ]
+    }
+  ]
+}

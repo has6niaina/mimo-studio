@@ -12,12 +12,20 @@ the text with a free neural voice, adds word-by-word captions and sound effects,
 - **25+ languages with default voices**, and every one of the 300+ Edge TTS voices: English, Spanish, French,
   Portuguese, German, Arabic, Hindi, Chinese, Japanese, Russian ... Captions follow each language's rules,
   including right-to-left scripts.
-- **Animated actors**: 19 poses and custom ones, walk, run, jump, wave, talk, reach for objects, carry them, walk
-  along a chart or up a mountain.
-- **27 animated objects**: charts, coins, counters, speech bubbles, clocks, flags, stairs ...
+- **Expressive characters**: shirt, shorts, shoes, gloves, brows, cheeks, tears, an open mouth that follows the
+  voice (lip sync), automatic blinking and breathing.
+- **Rich animation**: 25 poses and custom ones; walk, run, jump, dance, celebrate, fall and get up, nod, bow, wave,
+  reach for objects, carry them, walk along a chart or up a mountain; emotes (`!`, `?`, idea, heart, zzz ...) and
+  easings (back, elastic, bounce ...).
+- **27 animated objects** with effects (pulse, spin, wiggle, float, bounce, follow a path): charts, coins,
+  counters, speech bubbles, clocks, flags, stairs ...
+- **Effects and camera**: confetti, sparkles, money, hearts, dust; camera zoom, shake, punch and follow; scene
+  transitions (fade, wipe, slide, zoom, circle).
 - **Synchronised to the voice**: every action is anchored to a spoken word, so timing stays right when the voice
   changes.
 - **Works with Claude Code** as a skill, and from any terminal with the `mimo` command.
+
+![Lip sync, emotes, a fall, confetti and a dance from examples/showcase-en](docs/images/showcase.jpg)
 
 ![The same video in English, French and Spanish](docs/images/languages.jpg)
 
@@ -115,6 +123,7 @@ The full reference is in **[docs/scene-format.md](docs/scene-format.md)**. Bigge
 | [one-percent-rule-en](examples/one-percent-rule-en/scene.json) | English | chalk | 17 s |
 | [one-percent-rule-fr](examples/one-percent-rule-fr/scene.json) | French | chalk | 21 s |
 | [one-percent-rule-es](examples/one-percent-rule-es/scene.json) | Spanish | chalk | 22 s |
+| [showcase-en](examples/showcase-en/scene.json) | English | pop: lip sync, emotes, dance, fall, effects, transitions | 20 s |
 | [millionaire-before-30-fr](examples/millionaire-before-30-fr/scene.json) | French | pop, one decor per scene | 41 s |
 
 ## With Claude Code

@@ -25,6 +25,8 @@ The voice is only synthesised again when the text, voice or rate changes, so che
   "music": {"file": "music.mp3", "volume": 0.12},
   "captions": {"y": 1470, "size": 52, "highlight": true, "max_width": 940},
   "end_silence": 0.4,
+  "speaker": "mimo",
+  "transition": "fade",
   "scenes": [
     {"start": 0, "decor": "city", "ground": 1250, "camera": {}, "actors": {}, "objects": {}, "actions": []}
   ]
@@ -43,6 +45,8 @@ The voice is only synthesised again when the text, voice or rate changes, so che
 | `captions` | `y` (baseline), `size`, `highlight` (colour the spoken word), `enabled`, `max_width` (pixels per line) | as shown |
 | `end_silence` | seconds kept after the last word | `0.4` |
 | `transition_sound` | sound played at every scene change | none |
+| `speaker` | the actor whose mouth moves with the narration (lip sync) | none |
+| `transition` | default transition between scenes (see [Scene transitions](#scene-transitions)) | `"cut"` |
 | `title`, `notes` | free text for you; not used by the renderer | |
 
 ## Time anchors
@@ -98,10 +102,15 @@ Other themes ignore `decor`, so one file renders in every theme: `mimo render my
 "actors": {"mimo": {"x": 380, "facing": 1, "pose": "neutral", "size": 150, "ground": 1250, "hidden": false}}
 ```
 
-`facing` is `1` (right) or `-1` (left). Poses (`mimo poses`):
+`facing` is `1` (right) or `-1` (left). Actors are alive on their own: they breathe, blink every few seconds, and the
+`speaker` moves its mouth with the voice. `"idle": false` stops the breathing, `"blink": false` the blinking, and
+`"speaks": true` / `false` overrides lip sync for one actor.
+
+Poses (`mimo poses`):
 
 `neutral`, `happy`, `sad`, `tired`, `shrug`, `think`, `point`, `point_up`, `victory`, `push`, `carry`,
-`hands_on_hips`, `facepalm`, `surprised`, `scared`, `crouch`, `sit`, `leap`, `hello`.
+`hands_on_hips`, `facepalm`, `surprised`, `scared`, `crouch`, `sit`, `leap`, `hello`, `angry`, `laugh`, `cry`,
+`present`, `arms_crossed`, `kneel`.
 
 A custom pose starts from one of them and changes joint angles (radians):
 
@@ -110,7 +119,8 @@ A custom pose starts from one of them and changes joint angles (radians):
 ```
 
 `a1`/`a2` shoulders, `e1`/`e2` elbows, `h1`/`h2` hips, `k1`/`k2` knees (1 = near side, 2 = far side), `lean`,
-`look` (−1 down … 1 up), `mouth` (−1 sad … 1 big smile), `eyes` (`dot`, `wide`, `closed`), `squash`.
+`look` (−1 down … 1 up), `mouth` (−1 sad … 1 big smile), `open` (0 closed … 1 wide open), `brow` (−1 angry …
+1 worried), `turn` (head turned, −1 … 1), `tears` (0 … 1), `eyes` (`dot`, `wide`, `closed`), `squash`.
 
 | `do` | parameters |
 |---|---|
@@ -121,7 +131,19 @@ A custom pose starts from one of them and changes joint angles (radians):
 | `wave`, `talk`, `shake` | `duration`, `strength` (shake) |
 | `face` | `facing` 1 or -1 |
 | `look` | `value` (−1 down … 1 up) |
+| `emote` | `emote` (see below), `duration`: a symbol pops up above the head |
+| `nod`, `headshake` | `count`, `duration` |
+| `dance` | `duration`, `speed` |
+| `celebrate` | a victory jump with confetti, `height` |
+| `fall` | `direction` (`back` or `forward`), `duration`; lands with dust |
+| `get_up` | stands up again after a `fall` |
+| `bow` | `duration` |
 | `show`, `hide` | |
+
+Emotes: `!`, `?`, `heart`, `idea`, `sweat`, `anger`, `zzz`, `music`, `dizzy`.
+
+Every timed action accepts `"ease"`: `smooth` (default), `linear`, `in`, `out`, `back` (overshoots), `elastic`
+(springs) or `bounce` (bounces at the end).
 
 ## Objects
 
@@ -153,7 +175,7 @@ actors). Types and their own parameters (`mimo objects`):
 | `battery` | `level` (0 … 1), `w` |
 | `line` | `points` [[x, y], ...] relative to the object, `closed`, `thickness`, `color` (walkable path) |
 
-Colours: `ink` (main line colour of the theme), `dim`, `accent`, `red`, `green`.
+Colours: `ink` (main line colour of the theme), `dim`, `accent`, `red`, `green`, `blue`.
 
 | `do` | parameters |
 |---|---|
@@ -167,7 +189,36 @@ Colours: `ink` (main line colour of the theme), `dim`, `accent`, `red`, `green`.
 | `count` | `from`, `to`, `format` (`"x{:.0f}"`, `"{:.2f} %"`), `decimal_comma`: a number that counts |
 | `text`, `color` | change the text / colour |
 | `attach`, `detach` | `actor`, `limb` (`hand1`, `hand2`, `head`, `foot1` ...), `offset` [x, y]: the object follows the limb |
+| `follow` | `path` (a `chart`, `mountain` or `line` object), `duration` or `speed`, `reverse`: travels along it |
+| `pulse` | `count`, `strength`: beats bigger and back |
+| `spin` | `turns` |
+| `wiggle` | `strength` (degrees) |
+| `float` | `strength`, `speed` (seconds per cycle): drifts up and down until the scene ends |
+| `bounce` | `count`, `height` |
 | `show`, `hide` | |
+
+## Effects
+
+Particle bursts use the reserved name `fx`:
+
+```json
+{"at": "free", "who": "fx", "do": "confetti", "actor": "mimo"}
+{"at": "rich", "who": "fx", "do": "money", "x": 540, "y": 600, "count": 30, "duration": 2}
+```
+
+Kinds: `confetti`, `sparkles`, `dust`, `hearts`, `coins`, `money`, `dizzy`. With `actor` they start above the actor's
+head, otherwise at `x`, `y`. Landings after `hop`, `jump` and `fall` raise dust automatically, and `celebrate` throws
+confetti.
+
+## Scene transitions
+
+```json
+{"start": "Later", "transition": "circle", ...}
+{"start": "Later", "transition": {"type": "slide", "duration": 0.6}, ...}
+```
+
+`cut` (default), `fade`, `wipe`, `slide`, `zoom`, `circle`. A top-level `"transition"` sets the default for every
+scene; the default duration is 0.45 s.
 
 ## Camera
 
@@ -176,11 +227,16 @@ In a scene: `"camera": {"zoom": 1.25, "center": [430, 1000]}`. As an action:
 ```json
 {"at": "money", "who": "camera", "do": "zoom", "zoom": 1.1, "center": [600, 920], "duration": 0.6}
 {"at": "crash", "who": "camera", "do": "shake", "strength": 14}
+{"at": "go", "who": "camera", "do": "follow", "target": "mimo", "zoom": 1.3, "offset": [0, 0], "blend": 0.6}
+{"at": "wow", "who": "camera", "do": "punch", "strength": 0.12}
 ```
+
+`follow` keeps the actor in frame until the scene ends (or for `duration`); `punch` is a quick zoom bump.
 
 ## Sound effects
 
-`pop`, `drop`, `hop`, `jump`, `vanish`, `count` and `shake` play a sound automatically. Any action can set its own:
+`pop`, `drop`, `hop`, `jump`, `vanish`, `count`, `shake`, `celebrate`, `fall`, the `!`, `?`, `idea` and `heart`
+emotes, and the `confetti`, `sparkles`, `coins` and `hearts` effects play a sound automatically. Any action can set its own:
 
 ```json
 {"at": "win", "who": "star", "do": "pop", "sound": "confirmation_002.ogg", "volume": 0.5, "sound_at": 0}

@@ -10,11 +10,13 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from mimo import captions, encode, fonts, languages, schema, themes, voice
+from mimo.easing import ease
 from mimo.paths import config
 from mimo.scene import Scene
 from mimo.timing import Clock
 
 DEFAULT_CAPTIONS = dict(y=1470, size=52, highlight=True, enabled=True, max_width=940)
+TRANSITIONS = ("cut", "fade", "wipe", "slide", "zoom", "circle")
 
 
 def load_spec(path) -> dict:
@@ -47,10 +49,19 @@ class Film:
         self.words, spoken = self._narration()
         self.duration = round(spoken + self.spec.get("end_silence", 0.4), 2)
         clock = Clock(self.words, spoken)
+        levels = voice.mouth_levels(self.dir / "audio" / "voice.wav", encode.FPS)
+
+        def speech(t: float) -> float:
+            i = int(t * encode.FPS)
+            return levels[i] if 0 <= i < len(levels) else 0.0
+
         self.scenes, previous = [], 0.0
         for i, scene_spec in enumerate(self.spec["scenes"]):
             # Each scene start is searched after the previous one, so repeated words resolve in order.
-            scene = Scene(scene_spec, clock, i, previous + 0.01 if i else 0.0, self.theme, self.language)
+            after = previous + 0.01 if i else 0.0
+            scene = Scene(
+                scene_spec, clock, i, after, self.theme, self.language, speaker=self.spec.get("speaker"), speech=speech
+            )
             self.scenes.append(scene)
             previous = scene.start
 
@@ -89,12 +100,31 @@ class Film:
                 current = scene
         return current
 
-    def frame(self, img, t: float):
-        scene = self.scene_at(t)
+    def transition(self, index: int) -> tuple[str, float]:
+        """(kind, seconds) of the transition into scene ``index``."""
+        value = self.spec["scenes"][index].get("transition", self.spec.get("transition", "cut"))
+        if isinstance(value, dict):
+            return value.get("type", "fade"), value.get("duration", 0.45)
+        return value or "cut", 0.45
+
+    @staticmethod
+    def _paint(scene, img, t: float):
         background = scene.theme.background()
         if background is not None:
             img.paste(background)
         scene.draw(img, t)
+
+    def frame(self, img, t: float):
+        scene = self.scene_at(t)
+        index = self.scenes.index(scene)
+        kind, length = self.transition(index) if index else ("cut", 0.0)
+        if kind != "cut" and t < scene.start + length:
+            before = encode.new_canvas(self.scenes[index - 1].theme.bg_color)
+            self._paint(self.scenes[index - 1], before, t)
+            self._paint(scene, img, t)
+            img.paste(_blend(kind, before, img, ease((t - scene.start) / length)))
+        else:
+            self._paint(scene, img, t)
         style, caps = self.theme.caption, self.caption_opts
         for cue in self.cues:
             if cue.start <= t < cue.end:
@@ -161,3 +191,32 @@ class Film:
         for i, thumb in enumerate(thumbs):
             board.paste(thumb, ((i % cols) * 274 + 2, (i // cols) * 484 + 2))
         board.save(out, quality=88)
+
+
+def _blend(kind: str, before, after, u: float):
+    """Mix two frames for a scene transition; ``u`` goes from 0 (before) to 1 (after)."""
+    w, h = after.size
+    if kind == "fade":
+        return Image.blend(before, after, u)
+    if kind == "wipe":
+        out = after.copy()
+        cut = int(w * u)
+        out.paste(before.crop((cut, 0, w, h)), (cut, 0))
+        return out
+    if kind == "slide":
+        out = Image.new("RGB", (w, h))
+        shift = int(w * u)
+        out.paste(before, (-shift, 0))
+        out.paste(after, (w - shift, 0))
+        return out
+    if kind == "zoom":
+        k = 1 + 0.5 * u
+        zoomed = before.resize((int(w * k), int(h * k)), Image.BILINEAR)
+        left, top = (zoomed.width - w) // 2, (zoomed.height - h) // 2
+        return Image.blend(zoomed.crop((left, top, left + w, top + h)), after, u)
+    if kind == "circle":
+        mask = Image.new("L", (w, h), 0)
+        r = math.hypot(w, h) / 2 * u
+        ImageDraw.Draw(mask).ellipse((w / 2 - r, h / 2 - r, w / 2 + r, h / 2 + r), fill=255)
+        return Image.composite(after, before, mask)
+    return after

@@ -17,38 +17,44 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from mimo import fonts, languages, poses, props, themes
+from mimo import effects, fonts, languages, poses, props, themes
+from mimo.easing import EASINGS
 from mimo.paths import SOUNDS_DIR
 
 # ----------------------------------------------------------------------------- vocabulary
 
 TOP_KEYS = {
     "title", "notes", "text", "voice", "language", "rate", "output", "theme", "music", "captions",
-    "end_silence", "transition_sound", "scenes",
+    "end_silence", "transition_sound", "transition", "speaker", "scenes",
 }  # fmt: skip
 MUSIC_KEYS = {"file", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
-SCENE_KEYS = {"start", "decor", "ground", "camera", "actors", "objects", "actions"}
+SCENE_KEYS = {"start", "decor", "ground", "camera", "actors", "objects", "actions", "transition"}
 CAMERA_KEYS = {"zoom", "center"}
-ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden"}
+ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden", "speaks", "idle", "blink"}
 OBJECT_KEYS = {"type", "x", "y", "angle", "scale", "front"}
 ACTION_KEYS = {
     "at", "who", "do", "duration", "to", "path", "reverse", "speed", "backwards", "smooth", "pose", "hold",
     "value", "facing", "height", "target", "arm", "from", "format", "decimal_comma", "text", "color", "actor",
     "limb", "offset", "sound", "sound_at", "volume", "zoom", "center", "arc", "angle", "scale", "strength",
-    "ground",
+    "ground", "ease", "emote", "count", "turns", "direction", "blend", "x", "y",
 }  # fmt: skip
 
-ACTOR_ACTIONS = {"walk", "run", "pose", "look", "face", "hop", "jump", "shake", "wave", "talk", "reach", "show", "hide"}
+ACTOR_ACTIONS = {
+    "walk", "run", "pose", "look", "face", "hop", "jump", "shake", "wave", "talk", "reach", "show", "hide", "emote",
+    "nod", "headshake", "dance", "celebrate", "fall", "get_up", "bow",
+}  # fmt: skip
 OBJECT_ACTIONS = {
     "appear", "pop", "drop", "move", "rotate", "scale", "shake", "vanish", "erase", "count", "text", "color",
-    "attach", "detach", "show", "hide",
+    "attach", "detach", "show", "hide", "pulse", "spin", "wiggle", "float", "bounce", "follow",
 }  # fmt: skip
-CAMERA_ACTIONS = {"zoom", "shake"}
+CAMERA_ACTIONS = {"zoom", "shake", "follow", "punch"}
+FX_ACTIONS = set(effects.PARTICLES)
+TRANSITIONS = {"cut", "fade", "wipe", "slide", "zoom", "circle"}
 LIMBS = {
     "head", "neck", "shoulder", "hip", "elbow1", "elbow2", "hand1", "hand2", "knee1", "knee2", "foot1", "foot2",
 }  # fmt: skip
-COLORS = {"ink", "dim", "accent", "red", "green", "bg"}
+COLORS = {"ink", "dim", "accent", "red", "green", "blue", "bg"}
 
 # Keys used by earlier, French-only versions.
 FR_TOP = {
@@ -226,9 +232,21 @@ class _Checker:
         if not isinstance(scenes, list) or not scenes:
             self.error("file", '"scenes" must be a non-empty list')
             return self.issues
+        self.check_transition("transition", spec.get("transition"))
         for i, scene in enumerate(scenes):
             self.check_scene(f"scenes[{i}]", scene, lang.code)
+        speaker = spec.get("speaker")
+        if speaker and not any(speaker in (sc.get("actors") or {}) for sc in scenes if isinstance(sc, dict)):
+            self.error("speaker", f"no scene has an actor named {speaker!r}")
         return self.issues
+
+    def check_transition(self, where, value):
+        if value is None:
+            return
+        kind = value.get("type", "fade") if isinstance(value, dict) else value
+        if kind not in TRANSITIONS:
+            names = ", ".join(sorted(TRANSITIONS))
+            self.error(where, f"unknown transition {kind!r}.{_suggest(kind, TRANSITIONS)} Transitions: {names}")
 
     def check_music(self, music):
         if music is None:
@@ -266,6 +284,7 @@ class _Checker:
     def check_scene(self, where, scene, language):
         if not self.keys(where, scene, SCENE_KEYS):
             return
+        self.check_transition(where + ".transition", scene.get("transition"))
         decor = scene.get("decor")
         if decor and decor not in themes.BACKDROPS:
             self.error(where, themes.unknown_decor(decor))
@@ -324,12 +343,14 @@ class _Checker:
             return
         if who == "camera":
             allowed = CAMERA_ACTIONS
+        elif who == "fx":
+            allowed = FX_ACTIONS
         elif who in actors:
             allowed = ACTOR_ACTIONS
         elif who in objects:
             allowed = OBJECT_ACTIONS
         else:
-            known = sorted(set(actors) | set(objects) | {"camera"})
+            known = sorted(set(actors) | set(objects) | {"camera", "fx"})
             self.error(where, f"unknown 'who' {who!r}.{_suggest(who, known)} Known: {', '.join(known)}")
             return
         if do not in allowed:
@@ -340,6 +361,22 @@ class _Checker:
             self.number(where, action.get(key), key)
         if "pose" in action:
             self.check_pose(where, action["pose"])
+        if action.get("ease") and action["ease"] not in EASINGS:
+            self.error(
+                where,
+                f"unknown ease {action['ease']!r}.{_suggest(action['ease'], EASINGS)} Eases: {', '.join(EASINGS)}",
+            )
+        if do == "emote" and action.get("emote", "!") not in effects.EMOTES:
+            emote = action.get("emote")
+            self.error(
+                where, f"unknown emote {emote!r}.{_suggest(emote, effects.EMOTES)} Emotes: {' '.join(effects.EMOTES)}"
+            )
+        if who == "camera" and do == "follow" and action.get("target") not in actors:
+            self.error(where, f"camera follow needs an actor 'target', got {action.get('target')!r}")
+        if action.get("actor") and who == "fx" and action["actor"] not in actors:
+            self.error(where, f"'actor' {action['actor']!r} is not an actor of this scene")
+        if do == "follow" and who in objects and action.get("path") is None:
+            self.error(where, "follow needs a 'path' (the name of a chart, mountain or line object)")
         if "path" in action:
             path = action["path"]
             if path not in objects:
@@ -347,7 +384,7 @@ class _Checker:
             elif objects[path].get("type") not in PATH_OBJECTS:
                 self.error(where, f"path {path!r} must be one of: {', '.join(sorted(PATH_OBJECTS))}")
         target = action.get("target")
-        if isinstance(target, str) and target not in objects:
+        if isinstance(target, str) and target not in objects and who != "camera":
             self.error(where, f"target {target!r} is not an object of this scene")
         if do == "attach":
             if action.get("actor") not in actors:

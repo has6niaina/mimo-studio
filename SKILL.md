@@ -55,6 +55,11 @@ Spanish, and a 41-second French video with one decor per scene).
 - In the pop theme, change decor when the idea changes; `studio` (plain background) suits charts and numbers.
 - Write "x" rather than "×", and draw an `arrow` object rather than typing "→": handwriting fonts lack these signs.
 - Arabic, Hebrew and Indic scripts need FriBiDi; `mimo check` warns when it is missing.
+- Set `"speaker"` to the narrating actor so its mouth follows the voice.
+- Make Mimo act what is said: an `emote` (`idea`, `?`, `!`, `heart`) on the key word, `celebrate` for a win, `fall`
+  then `get_up` for a setback, `dance` for joy, `nod` or `headshake` for yes and no.
+- Use effects sparingly, for the moments that matter: one `fx` burst, a camera `punch` or a `transition` per scene
+  at most. `examples/showcase-en` shows them all.
 
 ## Honesty
 

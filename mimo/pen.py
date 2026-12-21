@@ -130,3 +130,37 @@ class Pen:
         x, y = self.xf(x, y)
         r *= self.k
         self.draw.ellipse(((x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS), fill=color)
+
+    def taper(self, pts, w0, w1, color, amp=1.0, seed=0, wob=True):
+        """A brush stroke whose width goes from ``w0`` at the first point to ``w1`` at the last."""
+        if len(pts) < 2:
+            return
+        if self.cam:
+            pts = [self.xf(*q) for q in pts]
+            w0, w1, amp = w0 * self.k, w1 * self.k, amp * self.k
+        path = wobble(pts, amp, seed + self.boil) if wob else resample(pts)
+        steps = [math.dist(a, b) for a, b in zip(path, path[1:])]
+        total = sum(steps) or 1.0
+        widths, run = [w0], 0.0
+        for step in steps:
+            run += step
+            widths.append(w0 + (w1 - w0) * run / total)
+        px = [(x * SS, y * SS) for x, y in path]
+        for (a, b), wa, wb in zip(zip(px, px[1:]), widths, widths[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / length, dx / length
+            ra, rb = wa * SS / 2, wb * SS / 2
+            quad = [(a[0] + nx * ra, a[1] + ny * ra), (b[0] + nx * rb, b[1] + ny * rb)]
+            quad += [(b[0] - nx * rb, b[1] - ny * rb), (a[0] - nx * ra, a[1] - ny * ra)]
+            self.draw.polygon(quad, fill=color)
+        for (x, y), w in list(zip(px, widths))[::3] + [(px[-1], widths[-1])]:
+            r = w * SS / 2
+            self.draw.ellipse((x - r, y - r, x + r, y + r), fill=color)
+
+    def shape(self, pts, fill, outline=None, width=3.0, amp=0.6, seed=0):
+        """A filled closed shape with an optional hand-drawn outline."""
+        if fill is not None:
+            self.poly_fill(pts, fill)
+        if outline is not None:
+            self.line(list(pts) + [pts[0], pts[1]], width, outline, amp=amp, seed=seed)
