@@ -52,8 +52,9 @@ HAT_STYLES = ("beanie", "cap", "tophat", "crown")
 TOP_STYLES = ("tshirt", "longsleeve", "dress", "suit", "barrel")
 BOTTOM_STYLES = ("shorts", "pants", "skirt")
 HEAD_IMAGES = ("head", "head_blink", "head_talk", "head_happy", "head_sad", "head_surprised")
+WHOLE = "whole"  # one picture of the entire character
 BODY_IMAGES = ("torso", "upper_arm", "forearm", "hand", "thigh", "shin", "foot")
-IMAGE_PARTS = HEAD_IMAGES + BODY_IMAGES
+IMAGE_PARTS = (*HEAD_IMAGES, *BODY_IMAGES, WHOLE)
 
 
 def _luma(color) -> float:
@@ -149,6 +150,9 @@ def draw(pen, p, s, x, ground, facing=1, width=6, color=(20, 20, 20), seed=0, fi
     width *= look.get("line_k", 1.0)
     skin = tuple(look.get("skin", fill_head if fill_head is not None else WHITE))
     ink = _Ink(pen, look, s, width, color, skin, seed, facing)
+    if WHOLE in ink.images:
+        _draw_whole(ink, p, joints, ground)
+        return joints
     hip, neck = joints["hip"], joints["neck"]
     up = unit(neck[0] - hip[0], neck[1] - hip[1])
     across = (-up[1], up[0])  # points to the screen right when the figure stands upright
@@ -171,6 +175,25 @@ def draw(pen, p, s, x, ground, facing=1, width=6, color=(20, 20, 20), seed=0, fi
     if fingers:  # big hands pass in front of the face
         _draw_arm(ink, p, joints, "1")
     return joints
+
+
+def _draw_whole(ink, p, joints, ground):
+    """A character that is one picture: it leans, bobs and stretches with the pose, like a paper puppet."""
+    im = ink.images[WHOLE]
+    head, hip = joints["head"], joints["hip"]
+    r = HEAD_R * ink.s * ink.look.get("head_k", 1.0)
+    feet = min(ground, max(joints["foot1"][1], joints["foot2"][1]))
+    standing = 2.75 * ink.s * ink.scale(WHOLE, 1.0)  # the height of a drawn character
+    height = max(0.6 * standing, min(1.06 * standing, (feet - head[1] + r) * ink.scale(WHOLE, 1.0)))
+    speech = 1 + 0.045 * p.get("open", 0.0)
+    lean = math.degrees(math.atan2(hip[0] - head[0], hip[1] - head[1]))
+    lean = max(-90.0, min(90.0, lean if abs(lean) > 40 else 0.55 * lean))
+    a = math.radians(lean)
+    height *= speech
+    width = height * im.width / im.height * (2 - speech)
+    foot = ((joints["foot1"][0] + joints["foot2"][0]) / 2, feet)
+    centre = (foot[0] - math.sin(a) * height / 2, foot[1] - math.cos(a) * height / 2)
+    ink.pen.image(im, centre, (width, height), lean, ink.facing < 0)
 
 
 # ----------------------------------------------------------------------------- body

@@ -22,9 +22,15 @@ from pathlib import Path
 
 from PIL import Image
 
+from mimo import painters
+
 STYLE = (
     "cinematic painted animation background, volumetric light, atmospheric depth, rich detail, "
     "wide empty floor in the lower third, eye level, no people, no characters, no text"
+)
+STORY_STYLE = (
+    "cinematic painted illustration, one clear subject in the upper two thirds, volumetric light, atmospheric depth, "
+    "rich detail, consistent style, no text"
 )
 FREE_URL = "https://image.pollinations.ai/prompt/"
 IMAGE_FILE = re.compile(r"^[\w\-. /]+\.(jpe?g|png|webp)$", re.I)
@@ -40,7 +46,7 @@ def target(description: str, folder) -> Path:
 
 
 def _free(description: str) -> bytes:
-    prompt = urllib.parse.quote(f"{description.strip()}, {STYLE}"[:900], safe="")
+    prompt = urllib.parse.quote(_styled(description)[:900], safe="")
     seed = int(hashlib.sha256(description.encode("utf-8")).hexdigest()[:6], 16)
     url = f"{FREE_URL}{prompt}?width=1080&height=1920&seed={seed}"
     request = urllib.request.Request(url, headers={"User-Agent": "MimoStudio"})
@@ -48,13 +54,18 @@ def _free(description: str) -> bytes:
         return response.read(20_000_000)
 
 
-def _higgsfield(description: str) -> bytes:
-    from mimo import higgsfield
+def _styled(description: str) -> str:
+    """The full prompt: an empty set for the actors, or a complete picture when it is an "Illustration of ..."."""
+    description = description.strip()
+    return f"{description}, {STORY_STYLE if description.lower().startswith('illustration') else STYLE}"
 
-    return higgsfield.picture(f"{description.strip()}, {STYLE}")
 
-
-SERVICES = {"free": _free, "higgsfield": _higgsfield}
+SERVICES = {
+    "free": _free,
+    "cloudflare": lambda description: painters.cloudflare(_styled(description)),
+    "gemini": lambda description: painters.gemini(_styled(description)),
+    "higgsfield": lambda description: painters.higgsfield(_styled(description)),
+}
 
 
 def paint(description: str, folder, service: str = "free", tries: int = 4) -> Path | None:
@@ -70,7 +81,9 @@ def paint(description: str, folder, service: str = "free", tries: int = 4) -> Pa
     for attempt in range(tries):
         try:
             image = Image.open(io.BytesIO(SERVICES[service](description))).convert("RGB")
-        except (OSError, ValueError, RuntimeError) as exc:
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            if service != "free":  # never leave the user without a picture
+                return paint(description, folder, "free", tries)
             busy = isinstance(exc, urllib.error.HTTPError) and exc.code in (402, 429, 500, 502, 503)
             if attempt + 1 == tries or not busy:
                 return None

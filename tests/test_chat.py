@@ -1,5 +1,6 @@
 """The chat studio: understanding the AI, mending its mistakes, and the conversation itself."""
 
+import http.client
 import json
 import stat
 import threading
@@ -8,8 +9,25 @@ import urllib.error
 import urllib.request
 
 import pytest
+from PIL import Image, ImageDraw
 
-from mimo import backdrops, brains, characters, director, mcp_server, music, repair, schema, web
+from mimo import (
+    access,
+    backdrops,
+    brains,
+    casting,
+    characters,
+    director,
+    languages,
+    mcp_server,
+    music,
+    painters,
+    repair,
+    schema,
+    uploads,
+    voice,
+    web,
+)
 from mimo.director import Director, parse
 
 SLOPPY = {
@@ -54,7 +72,12 @@ def test_parse_questions_scenes_and_plain_text():
 
 def test_prompt_contains_the_choices_of_the_user():
     text = director.system_prompt({"cast": ["zak", "stranger"], "theme": "ink", "seconds": 45})
-    assert "Characters: zak." in text and '"theme": "ink"' in text and "about 45 seconds" in text
+    assert (
+        "zak (adult male" in text
+        and "nana" not in text.split("Rules")[0].split("Length")[1][:300]
+        and '"theme": "ink"' in text
+        and "about 45 seconds" in text
+    )
     assert "stranger" not in text
 
 
@@ -175,7 +198,7 @@ def chat(tmp_path, monkeypatch):
             path.write_bytes(b"poster")
 
     monkeypatch.setattr(director, "Film", FakeFilm)
-    monkeypatch.setattr(director, "narration", lambda folder, text, voice, rate: (_words(text), 6.4))
+    monkeypatch.setattr(director, "narration", lambda folder, text, voice, rate, lines: (_words(text), 6.4))
     boss = Director(tmp_path, ask=ask, pick=lambda wish: "test", painter=lambda *a: None)
     boss.answers, boss.asked = answers, asked
     return boss
@@ -259,7 +282,7 @@ def _get(url, body=None, headers=None):
 def test_page_routes(page, chat):
     assert b'id="talk"' in _get(page + "/")[1] and b"Mimo" in _get(page + "/advanced")[1]
     start = json.loads(_get(page + "/api/start")[1])
-    assert start["looks"][0] == "cinema" and set(start["cast"]) == set(characters.builtin_names())
+    assert start["looks"][0] == "cinema" and {c["name"] for c in start["cast"]} == set(characters.builtin_names())
     assert _get(page + "/portrait/zak.png")[1].startswith(b"\x89PNG") and _get(page + "/portrait/x.png")[0] == 404
     chat.answers.append({"say": "Here", "scene": SLOPPY})
     status, body = _get(page + "/api/send", {"text": "trains", "prefs": {**PREFS, "seconds": 999, "brain": "x"}})
@@ -298,3 +321,201 @@ def test_music_has_the_right_length(mood, tmp_path):
     out = music.write(mood, 3.0, tmp_path / "m.wav") or tmp_path / "m.wav"
     with wave.open(str(out)) as f:
         assert abs(f.getnframes() / f.getframerate() - 3.0) < 0.2
+
+
+# ----------------------------------------------------------------------------- voices
+
+
+def _talk(*who):
+    spec = {"language": "fr", "dialogue": [{"who": w, "text": "Bonjour."} for w in ("narrator", *who, *who)]}
+    spec["scenes"] = [{"actors": {w: {"character": w} for w in who}}]
+    cast = {w: characters.find(w) for w in who}
+    return casting.lines_of(spec, cast, languages.get("fr").storyteller())
+
+
+def test_every_character_has_a_voice_of_its_age_and_gender():
+    lines = {line["who"]: line["voice"] for line in _talk("nana", "tycoon", "lina", "max", "whiskers", "robo")}
+    assert len({v.name for v in lines.values()}) == 7  # nobody shares a voice
+    women = set(casting.pool(languages.get("fr"), "female"))
+    assert lines["nana"].name in women and lines["lina"].name in women and lines["max"].name not in women
+    assert lines["nana"].rate < 0 and "vibrato" in lines["nana"].filter and lines["tycoon"].rate < 0
+    assert lines["whiskers"].name == "fr-FR-EloiseNeural" and "flanger" in lines["robo"].filter
+    assert lines["lina"].filter == "" and lines["narrator"].pitch == 0
+
+
+def test_every_built_in_character_says_who_it_is():
+    for name in characters.builtin_names():
+        profile = casting.profile_of(characters.find(name))
+        assert profile["gender"] in casting.GENDERS and profile["age"] in casting.AGES, name
+
+
+@pytest.mark.parametrize("code", sorted(languages.LANGUAGES))
+def test_voices_exist_for_every_language(code):
+    for age in casting.AGES:
+        for gender in casting.GENDERS:
+            assert casting.choose({"age": age, "gender": gender}, languages.get(code), set()).name.endswith("Neural")
+
+
+def test_dialogue_lines_are_joined_in_order(tmp_path, monkeypatch):
+    async def stream(lines, folder):
+        out = []
+        for i, _ in enumerate(lines):
+            tone = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=300:d=1", str(folder / f"line-{i}.mp3")]
+            voice.subprocess.run(tone, check=True)
+            out.append([{"word": "Bonjour", "start": 0.1, "end": 0.7}])
+        return out
+
+    monkeypatch.setattr(voice, "_stream_all", stream)
+    made = voice.synth_lines(_talk("nana"), tmp_path)
+    assert [w["who"] for w in made["words"]] == ["narrator", "nana", "nana"]
+    starts = [w["start"] for w in made["words"]]
+    assert starts == sorted(starts) and starts[1] - made["words"][0]["end"] > 0.25
+    assert abs(voice.duration_of(tmp_path / "voice.wav") - made["duration"]) < 0.02
+
+
+def test_chosen_characters_are_never_forgotten():
+    scenes = [{"start": 0}, {"start": "trains"}]
+    spec = repair.structure({**SLOPPY, "scenes": scenes}, ["zak", "nana"], "cinema")
+    assert all(set(s["actors"]) == {"zak", "nana"} for s in spec["scenes"])
+    assert not [i for i in schema.validate(spec) if i.level == "error"]
+
+
+def test_dialogue_is_mended():
+    talk = [
+        {"who": "Zak", "text": "zak: Hello! 🙂"},
+        {"who": "ghost", "text": "It was late."},
+        {"who": "x", "text": " "},
+    ]
+    spec = repair.structure({**SLOPPY, "dialogue": talk}, ["zak", "lina"], "cinema")
+    assert spec["dialogue"] == [{"who": "zak", "text": "Hello!"}, {"who": "narrator", "text": "It was late."}]
+    assert spec["text"] == "Hello! It was late."
+    bad = dict(spec, dialogue=[{"who": "zack", "text": "a"}])
+    assert any("Did you mean 'zak'" in str(i) for i in schema.validate(bad))
+
+
+# ----------------------------------------------------------------------------- the user's pictures
+
+
+def _png(size=(300, 500), back="white"):
+    import io
+
+    image = Image.new("RGB", size, back)
+    ImageDraw.Draw(image).ellipse((80, 60, 220, 440), fill="red", outline="black", width=8)
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+def test_pictures_are_all_used_and_nobody_plays():
+    pictures = ["picture1.jpg", "picture2.jpg", "picture3.jpg"]
+    spec = repair.structure(SLOPPY, theme="cinema", pictures=pictures, nobody=True)
+    assert [s["backdrop"] for s in spec["scenes"]] == pictures[:2] and all(not s["actors"] for s in spec["scenes"])
+    alone = repair.structure(SLOPPY, theme="cinema", nobody=True)
+    assert alone["scenes"][0]["backdrop"].startswith("Illustration of")
+
+
+def test_a_picture_becomes_a_character(tmp_path, monkeypatch):
+    find, builtin = characters.find, characters.CHARACTERS_DIR
+    monkeypatch.setattr(characters, "CHARACTERS_DIR", tmp_path)
+    (tmp_path / "lina").symlink_to(builtin / "lina")
+    whole = find(uploads.make_character(_png(), "Tante Zoé", "whole", "female", "old"))
+    assert whole.name == "my-tante-zoe" and whole.images["whole"].getpixel((0, 0))[3] == 0
+    assert casting.profile_of(whole) == {"gender": "female", "age": "old"}
+    assert characters.portrait(whole, 64).size == (64, 64)
+    head = find(uploads.make_character(_png(), "Head", "head", "female", "child"))
+    assert "head" in head.images and head.base.name == "lina"
+    with pytest.raises(ValueError):
+        uploads.make_character(b"not a picture", "X")
+    with pytest.raises(ValueError):
+        uploads.forget_character("zak")
+    uploads.forget_character("my-head")
+    assert not (tmp_path / "my-head").exists()
+
+
+def test_pictures_travel_from_the_page_to_the_video(page, chat, tmp_path):
+    import base64
+
+    data = "data:image/png;base64," + base64.b64encode(_png()).decode()
+    name = json.loads(_get(page + "/api/upload", {"data": data})[1])["picture"]
+    assert _get(page + f"/upload/{name}")[1][:2] == b"\xff\xd8"
+    assert _get(page + "/api/upload", {"data": "data:,bm90IGFuIGltYWdl"})[0] == 400
+    chat.answers.append({"say": "Here", "scene": SLOPPY})
+    body = {"text": "my holidays", "prefs": {**PREFS, "nobody": True}, "pictures": [name, "../x.jpg"]}
+    chat_id = json.loads(_get(page + "/api/send", body)[1])["id"]
+    made = _finish(chat, chat_id)[-1]
+    assert (tmp_path / made["project"] / "picture1.jpg").is_file()
+    assert len(chat.asked[-1][-1]["pictures"]) == 1
+
+
+def test_paid_painters_are_never_chosen_alone(own_settings):
+    assert painters.pick("auto") == "free" and painters.pick("gemini") == "free"
+    brains.save_settings(gemini_key="k", cloudflare_key="t", cloudflare_account="a" * 32)
+    assert painters.pick("auto") == "cloudflare" and painters.pick("gemini") == "gemini"
+    assert painters.pick("free") == "free"
+
+
+def test_a_failing_painter_is_replaced_by_the_free_one(tmp_path, monkeypatch):
+    def fail(prompt):
+        raise RuntimeError("no credit left")
+
+    monkeypatch.setitem(backdrops.SERVICES, "higgsfield", fail)
+    monkeypatch.setitem(backdrops.SERVICES, "free", lambda description: _png())
+    assert backdrops.paint("a street", tmp_path, "higgsfield").is_file()
+
+
+# ----------------------------------------------------------------------------- other devices
+
+
+@pytest.fixture
+def online(chat, tmp_path, own_settings):
+    code = access.Access()
+    httpd = web.make_server(0, mcp_server.Studio(tmp_path), chat, code)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd.server_address[1], code
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def _ask(port, method, path, body="", **headers):
+    connection = http.client.HTTPConnection("127.0.0.1", port)
+    connection.request(method, path, body, {"Host": "x.trycloudflare.com", **headers})
+    response = connection.getresponse()
+    return response.status, response.read(), response.getheader("Set-Cookie")
+
+
+def test_other_devices_need_the_code(online):
+    port, code = online
+    assert b'name="code"' in _ask(port, "GET", "/")[1]
+    for path in ("/api/start", "/api/chats", "/files/a/a.mp4", "/advanced", "/portrait/zak.png"):
+        assert _ask(port, "GET", path)[0] == 401
+        # A tunnel that rewrites the host does not make a device local.
+        assert _ask(port, "GET", path, **{"Host": f"127.0.0.1:{port}", "Cf-Connecting-Ip": "1.2.3.4"})[0] == 401
+    assert _ask(port, "POST", "/api/send", "{}")[0] == 401
+    assert _ask(port, "POST", "/login", "code=wrong")[0] == 401
+    status, _, cookie = _ask(port, "POST", "/login", f"code={code.code}", Origin="https://x.trycloudflare.com")
+    assert status == 303 and all(word in cookie for word in ("HttpOnly", "Secure", "SameSite=Strict"))
+    signed = {"Cookie": cookie.split(";")[0]}
+    assert json.loads(_ask(port, "GET", "/api/start", **signed)[1])["remote"] is True
+    for path in access.LOCAL_ONLY:
+        assert _ask(port, "POST", path, "{}", **signed)[0] == 403
+    assert _ask(port, "POST", "/api/stop", "{}", Origin="https://evil.example", **signed)[0] == 403
+
+
+def test_the_code_cannot_be_guessed_by_trying(online):
+    port, code = online
+    for _ in range(access.TRIES):
+        assert _ask(port, "POST", "/login", "code=no")[0] == 401
+    assert _ask(port, "POST", "/login", f"code={code.code}")[0] == 401
+
+
+def test_other_devices_never_spend_money(online, chat, monkeypatch):
+    port, code = online
+    seen = []
+    monkeypatch.setattr(chat, "send", lambda chat_id, text, prefs, pictures=None: seen.append(prefs["painter"]) or "x")
+    signed = {"Cookie": _ask(port, "POST", "/login", f"code={code.code}")[2].split(";")[0]}
+    body = json.dumps({"text": "a", "prefs": {"painter": "gemini"}})
+    assert _ask(port, "POST", "/api/send", body, **signed)[0] == 200 and seen == ["auto"]
+
+
+def test_without_online_other_devices_are_refused(page):
+    assert _ask(int(page.rsplit(":", 1)[1]), "GET", "/")[0] == 403

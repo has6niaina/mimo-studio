@@ -51,8 +51,9 @@ Full references: [docs/scene-format.md](docs/scene-format.md), [docs/characters.
 - Format and lint with `ruff format . && ruff check .` (line length 120); test with `python -m pytest`.
 - Code, comments, docs and commit messages in English; readable names and short docstrings.
 - The chat studio: `mimo/director.py` (conversation), `mimo/brains.py` (AIs), `mimo/repair.py` (mends scene files),
-  `mimo/backdrops.py` (painted sets), `mimo/chat.html` (page). It must never store a password, reuse another
-  program's credentials, or spend the user's credits without an explicit choice.
+  `mimo/backdrops.py` and `mimo/painters.py` (painted sets), `mimo/casting.py` (voices), `mimo/uploads.py` (the user's
+  pictures), `mimo/capcut.py` (export), `mimo/access.py` (code for other devices), `mimo/chat.html` (page). It must
+  never store a password, reuse another program's credentials, or spend the user's credits without an explicit choice.
 - The vocabulary lives in the code (`mimo/poses.py`, `mimo/props.py`, `mimo/schema.py` ...): `mimo guide`, the MCP
   server, the web studio and `docs/scene.schema.json` are built from it. After changing it, run
   `mimo schema -o docs/scene.schema.json`.

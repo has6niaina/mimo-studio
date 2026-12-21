@@ -1,6 +1,7 @@
 {
   "name": "Zak",
   "description": "A black and white cartoon stickman: messy hair, real hands and big reactions.",
+  "voice": {"gender": "male", "age": "adult"},
   "size": 0.88,
   "style": "cartoon",
   "body": {

@@ -16,7 +16,20 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from mimo import backdrops, brains, characters, guide, importer, languages, repair, schema, themes
+from mimo import (
+    backdrops,
+    brains,
+    casting,
+    characters,
+    guide,
+    importer,
+    languages,
+    painters,
+    repair,
+    schema,
+    themes,
+    uploads,
+)  # fmt: skip
 from mimo.film import Film, narration
 
 PERSONA = """\
@@ -43,9 +56,12 @@ What makes a good video
   does something, and 3 to 7 actions anchored to words of that scene.
 - The pose and the emotion match the words: scared when it is scary, sad when it is sad.
 - Two characters who talk look at each other (facing 1 on the left, -1 on the right).
-- Few objects, and only when the narration names them."""
+- Few objects, and only when the narration names them.
+- As soon as somebody talks, write "dialogue" (who says what) instead of "text": every character has its own voice.
+  Keep "narrator" for what nobody in the picture says, and prefer characters who talk to a narrator who tells."""
 
 MAX_LOG = 12
+MAX_PICTURES = 8
 
 
 class Stopped(Exception):
@@ -57,17 +73,36 @@ def system_prompt(prefs: dict) -> str:
     theme = prefs.get("theme") or "cinema"
     cast = [c for c in prefs.get("cast") or [] if c in characters.builtin_names()]
     words = round(seconds * 2.4)
+    nobody, pictures = bool(prefs.get("nobody")), prefs.get("pictures") or []
+    if nobody:
+        who = (
+            '- No characters: a video made of pictures only, with a narrator. Leave "actors" empty in every scene, use'
+            ' 4 to 6 scenes, and make each "backdrop" start with "Illustration of" and describe what the picture shows:'
+            " subject, place, light. Repeat the look of a recurring person in every description. Actions are only for"
+            ' objects such as "text".'
+        )
+    elif cast:
+        who = "- Characters, use all of them and nobody else: " + "; ".join(map(_describe, cast)) + "."
+    else:
+        names = [c for c in characters.builtin_names() if not c.startswith(uploads.MINE)]
+        who = "- Characters: choose the ones that suit the story: " + "; ".join(map(_describe, names)) + "."
     chosen = [
         "Chosen by the user for this video",
         f'- "theme": "{theme}".',
         f"- Length: about {seconds} seconds, so a narration of about {words} words"
         " (count them; it must not be much shorter).",
-        f"- Characters: {', '.join(cast)}. Use all of them, and nobody else."
-        if cast
-        else "- Characters: choose the ones that suit the story.",
+        who,
         '- Language of the narration: the user\'s own language, unless they ask for another. Always write "language".',
     ]
-    if theme == "cinema":
+    if prefs.get("voice") in ("male", "female"):
+        chosen.append('- One narrator reads everything: write "text", not "dialogue".')
+    if pictures:
+        chosen.append(
+            f"- The user gave {len(pictures)} picture(s): {', '.join(pictures)}. They are the sets of the video: use"
+            ' each one, in this order, by writing its file name as the "backdrop" of a scene. Tell a story that fits'
+            " what they show. If you cannot see them, follow what the user says about them."
+        )
+    elif theme == "cinema":
         chosen.append(
             '- Every scene needs its "backdrop" sentence in English, and "music": {"mood": ...}. Use 1 to 3'
             " different places in the whole video: scenes in the same place repeat exactly the same sentence."
@@ -76,6 +111,13 @@ def system_prompt(prefs: dict) -> str:
     return "\n\n".join(
         [PERSONA, "\n".join(chosen), guide.RULES, guide.reference(), f"Example of a scene file:\n{example}"]
     )
+
+
+def _describe(name: str) -> str:
+    """'nana (old female: A wise grandmother ...)', for the AI."""
+    character = characters.find(name)
+    voice = casting.profile_of(character)
+    return f"{name} ({voice['age']} {voice['gender']}: {character.description.rstrip('.')})"
 
 
 def parse(answer: str) -> dict:
@@ -92,7 +134,7 @@ def parse(answer: str) -> dict:
                 continue
             if isinstance(data.get("scene"), dict) and data["scene"].get("scenes"):
                 return {"say": str(data.get("say") or ""), "scene": data["scene"]}
-            if isinstance(data.get("scenes"), list) and data.get("text"):
+            if isinstance(data.get("scenes"), list) and (data.get("text") or data.get("dialogue")):
                 return {"say": str(data.get("say") or ""), "scene": data}
             if data.get("ask"):
                 options = data.get("options") if isinstance(data.get("options"), list) else []
@@ -108,6 +150,7 @@ class Director:
     def __init__(self, projects: Path, ask=brains.ask, pick=brains.pick, painter=backdrops.paint):
         self.projects = Path(projects)
         self.folder = self.projects / ".chats"
+        self.uploads = self.projects / ".uploads"
         self.ask, self.pick, self.painter = ask, pick, painter
         self.lock = threading.RLock()
         self.kitchen = threading.Semaphore(1)  # one video at a time keeps the computer usable
@@ -167,7 +210,7 @@ class Director:
             self._path(chat_id).unlink(missing_ok=True)
             self.chats.pop(chat_id, None)
 
-    def send(self, chat_id: str | None, text: str, prefs: dict) -> str:
+    def send(self, chat_id: str | None, text: str, prefs: dict, pictures: list | None = None) -> str:
         """Add the user's message and start working on it; returns the conversation's id."""
         text = (text or "").strip()[:12000]
         if not text:
@@ -181,7 +224,10 @@ class Director:
             if chat["id"] in self.busy:
                 raise ValueError("one moment: the previous message is not finished")
             chat["prefs"] = prefs
-            chat["messages"].append({"role": "user", "text": text})
+            pictures = [p for p in pictures or [] if re.fullmatch(r"[0-9a-f]{16}\.jpg", str(p))][:MAX_PICTURES]
+            if pictures:
+                chat["pictures"] = ((chat.get("pictures") or []) + pictures)[-MAX_PICTURES:]
+            chat["messages"].append({"role": "user", "text": text, **({"pictures": pictures} if pictures else {})})
             chat["log"].append({"role": "user", "content": text})
             self.busy[chat["id"]] = {"step": "thinking", "since": time.time(), "stop": threading.Event()}
             self._save(chat)
@@ -235,10 +281,16 @@ class Director:
         out.reverse()
         while out and out[0]["role"] != "user":
             out.pop(0)
+        paths = [self.uploads / p for p in chat.get("pictures") or []]
+        if out and paths:  # the AIs that can see look at the pictures
+            out[-1] = dict(out[-1], pictures=[str(p) for p in paths if p.is_file()])
         return out
 
     def _answer(self, chat: dict) -> dict:
-        prefs = chat.get("prefs") or {}
+        given = {f"picture{i}.jpg": name for i, name in enumerate(chat.get("pictures") or [], 1)}
+        prefs = {**(chat.get("prefs") or {}), "pictures": list(given)}
+        if given or prefs.get("nobody"):
+            prefs["theme"] = "cinema"  # the one that shows pictures
         brain = self.pick(prefs.get("brain") or None)
         system, history = system_prompt(prefs), self._history(chat)
 
@@ -255,7 +307,10 @@ class Director:
                 chat["log"].append({"role": "assistant", "content": json.dumps(reply, ensure_ascii=False)})
                 return {"text": reply["ask"], "options": reply["options"], "brain": brain}
             if reply.get("scene"):
-                spec = repair.structure(reply["scene"], prefs.get("cast"), prefs.get("theme") or "cinema")
+                spec = repair.structure(
+                    reply["scene"], prefs.get("cast"), prefs.get("theme") or "cinema",
+                    pictures=list(given), nobody=bool(prefs.get("nobody")),
+                )  # fmt: skip
                 problems = [str(i) for i in schema.validate(spec, self.projects) if i.level == "error"]
                 if not spec["scenes"]:
                     problems.append("there is no scene")
@@ -290,6 +345,10 @@ class Director:
         if not lang.male:
             spec["language"], lang = "en", languages.get("en")
         spec["voice"] = lang.storyteller(prefs.get("voice") == "female")
+        if prefs.get("voice") in ("male", "female"):
+            spec.pop("dialogue", None)
+        elif not spec.get("dialogue") and spec.get("speaker"):  # the actor who tells has a voice of its own
+            spec["dialogue"] = [{"who": spec["speaker"], "text": spec["text"]}]
         # Every version of the video of this conversation is kept, in one project.
         version = 1 + sum(1 for m in chat["messages"] if m.get("video"))
         if chat.get("project"):
@@ -300,10 +359,12 @@ class Director:
         else:
             folder = importer.save_project(spec, projects_dir=self.projects).parent
             chat["project"] = folder.name
+        for i, name in enumerate(chat.get("pictures") or [], 1):
+            shutil.copyfile(self.uploads / name, folder / f"picture{i}.jpg")
         # The sets are painted while the voice is recorded.
         places = backdrops.wanted(spec) if spec["theme"] == "cinema" else []
         painter = ThreadPoolExecutor(1)
-        service = prefs.get("painter") or "free"
+        service = painters.pick(prefs.get("painter"))
         paintings = [painter.submit(self.painter, place, folder, service) for place in places]
         try:
             return self._film(chat, spec, folder, version, paintings)
@@ -313,7 +374,9 @@ class Director:
             painter.shutdown(wait=False)
 
     def _film(self, chat: dict, spec: dict, folder: Path, version: int, paintings: list) -> dict:
-        words, duration = narration(folder, spec["text"], spec["voice"], spec.get("rate", "+0%"))
+        cast = characters.cast_of(characters.with_default(spec), folder)
+        lines = casting.lines_of(spec, cast, spec["voice"])
+        words, duration = narration(folder, spec["text"], spec["voice"], spec.get("rate", "+0%"), lines)
         repair.anchors(spec, words, duration)
         spec["output"] = f"{folder.name}{f'-v{version}' if version > 1 else ''}.mp4"
         path = folder / "scene.json"

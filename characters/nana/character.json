@@ -1,6 +1,7 @@
 {
   "name": "Nana",
   "description": "A wise grandmother with a bun and pearl earrings.",
+  "voice": {"gender": "female", "age": "old"},
   "size": 0.92,
   "body": {
     "head": 1.15,

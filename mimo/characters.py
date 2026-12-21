@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from mimo import figure
+from mimo import casting, figure
 from mimo.paths import ROOT, config
 
 CHARACTERS_DIR = ROOT / "characters"
@@ -30,7 +30,7 @@ THEME_BASE = "mimo"  # "base": "mimo" starts from the theme's own Mimo
 
 TOP_KEYS = {
     "name", "description", "base", "size", "body", "skin", "line", "hair", "hat", "top", "bottom", "shoes",
-    "hands", "face", "accessories", "style", "shadow", "images", "image_face", "notes",
+    "hands", "face", "accessories", "style", "shadow", "images", "image_face", "notes", "voice",
 }  # fmt: skip
 BODY_KEYS = dict(head="head_k", torso="torso_k", neck="neck_k", arms="arm_k", legs="leg_k", shoulders="shoulder_w",
                  hips="hip_w", line="line_k", hands="hand_k", feet="foot_k")  # fmt: skip
@@ -81,6 +81,19 @@ def _styled(value, styles, where: str, default_style: str):
 def _suggest(word, choices) -> str:
     close = difflib.get_close_matches(str(word), list(choices), n=1)
     return f" Did you mean {close[0]!r}?" if close else ""
+
+
+def _check_voice(voice) -> None:
+    if voice is None:
+        return
+    if not isinstance(voice, dict):
+        raise CharacterError('voice: expected {"gender": "female", "age": "old"}')
+    for key, value in voice.items():
+        if key not in casting.VOICE_KEYS:
+            raise CharacterError(f"voice.{key}: unknown.{_suggest(key, casting.VOICE_KEYS)}")
+        choices = {"gender": casting.GENDERS, "age": casting.AGES, "effect": casting.EFFECTS}.get(key)
+        if choices and value not in choices:
+            raise CharacterError(f"voice.{key}: use {', '.join(choices)}, got {value!r}")
 
 
 def flatten(spec: dict) -> dict:
@@ -167,6 +180,7 @@ class Character:
         self.description = spec.get("description", "")
         self.spec, self.folder = spec, Path(folder)
         self.look = flatten(spec)
+        _check_voice(spec.get("voice"))
         self.base = None
         base = spec.get("base")
         if base and base != THEME_BASE:

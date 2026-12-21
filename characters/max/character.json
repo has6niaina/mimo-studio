@@ -1,6 +1,7 @@
 {
   "name": "Max",
   "description": "An office worker in a suit, with glasses.",
+  "voice": {"gender": "male", "age": "adult"},
   "size": 1.05,
   "body": {
     "head": 1.1,

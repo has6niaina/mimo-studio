@@ -25,6 +25,9 @@ examples/*/review/
 examples/*/*.mp4
 examples/*/*.bak
 
+# Characters made from your own pictures
+characters/my-*/
+
 # Model sheets of characters
 characters/*/review/
 

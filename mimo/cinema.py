@@ -22,6 +22,14 @@ SIZE = (W * SS, H * SS)
 KEY = (255, 0, 255)  # empty parts of the actors' canvas
 PUSH = 0.05  # how far the camera moves towards the set during a scene
 PUSH_SECONDS = 9.0
+# (zoom from and to, then where the frame starts and ends: 0 to 1 across and down)
+MOVES = {
+    "in": ((1.0, 1.22), (0.5, 0.45), (0.5, 0.45)),
+    "right": ((1.18, 1.18), (0.0, 0.5), (1.0, 0.4)),
+    "out": ((1.24, 1.02), (0.5, 0.4), (0.5, 0.5)),
+    "up": ((1.2, 1.2), (0.5, 1.0), (0.5, 0.0)),
+    "left": ((1.18, 1.18), (1.0, 0.4), (0.0, 0.5)),
+}
 
 
 def _clouds(w: int, h: int, cell: int, seed: int) -> np.ndarray:
@@ -124,6 +132,7 @@ class Cinema(Pop):
     head_fill = (240, 237, 228)
     decor_name = "city"
     source = "city"
+    move = ""
 
     def variant(self, decor):
         decor = decor or "city"
@@ -133,9 +142,10 @@ class Cinema(Pop):
         theme.decor_name = theme.source = decor
         return theme
 
-    def with_picture(self, path):
-        """This theme in front of a painted picture."""
+    def with_picture(self, path, move: str = "in"):
+        """This theme in front of a painted picture; ``move`` is one of :data:`MOVES`."""
         theme = Cinema()
+        theme.move = move
         theme.decor_name, theme.source = self.decor_name, str(Path(path).resolve())
         return theme
 
@@ -148,11 +158,21 @@ class Cinema(Pop):
 
     def background_at(self, age: float):
         """The set ``age`` seconds after the scene started: the camera slowly moves in."""
+        if self.move:
+            return self._travel(min(1.0, max(0.0, age) / (PUSH_SECONDS * 0.8)))
         k = 1 + PUSH * min(1.0, max(0.0, age) / PUSH_SECONDS)
         if k == 1:
             return self.background()
         w, h = SIZE
         left, top = w / 2 * (1 - 1 / k), h * 0.55 * (1 - 1 / k)
+        return self.background().resize(SIZE, Image.BILINEAR, box=(left, top, left + w / k, top + h / k))
+
+    def _travel(self, u: float):
+        """A film-like move over a picture that has no actors in front of it."""
+        zoom, (x0, y0), (x1, y1) = MOVES[self.move]
+        k = zoom[0] + (zoom[1] - zoom[0]) * u
+        (w, h), x, y = SIZE, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+        left, top = (w - w / k) * x, (h - h / k) * y
         return self.background().resize(SIZE, Image.BILINEAR, box=(left, top, left + w / k, top + h / k))
 
     def ground(self, pen, y, t):
@@ -196,6 +216,9 @@ class Cinema(Pop):
     def finish(self, img, t: float):
         """Light, fog, dust and grain over the finished drawing."""
         _, light, colour, dark = _picture(self.source)
+        if self.move:  # the picture is the subject: nothing may hide it
+            img.paste(ImageChops.multiply(img, _grain()[int(t * 24) % 4]))
+            return
         img.paste(ImageChops.multiply(img, light))
         fog, w = _fog(), SIZE[0]
         for y, speed, side in ((1080, 46, 1), (1230, 80, -1)):

@@ -65,13 +65,14 @@ def _seed(name: str) -> int:
 
 
 class Scene:
-    def __init__(self, spec, clock, index, after, theme, language, speaker=None, speech=None, cast=None):
+    def __init__(self, spec, clock, index, after, theme, language, speaker=None, speech=None, cast=None, talker=None):
         self.spec, self.clock, self.index = spec, clock, index
         self.language = language
         self.theme = theme.variant(spec.get("decor"))
         self.start = self._time(spec.get("start", 0), after, f"scenes[{index}].start")
         self.ground = spec.get("ground", 1250)
         self.speaker = speaker
+        self.talker = talker  # who speaks at a time, in a dialogue
         self.speech = speech or (lambda t: 0.0)
         self.cast = cast or {}
         self._looks: dict = {}
@@ -286,7 +287,9 @@ class Scene:
             self._looks[name] = character.look_for(self.theme) if character else self.theme.look
         return self._looks[name]
 
-    def speaks(self, name: str) -> bool:
+    def speaks(self, name: str, t: float) -> bool:
+        if self.talker:
+            return self.talker(t) == name
         return self.actors[name].get("speaks", name == self.speaker)
 
     def actor_state(self, name: str, t: float) -> dict:
@@ -381,7 +384,7 @@ class Scene:
             p["a1"] += 0.035 * breath
             p["a2"] -= 0.035 * breath
             p["look"] += 0.02 * math.sin(2 * math.pi * t / 4.1 + phase)
-        if not mouth_busy and self.speaks(name):
+        if not mouth_busy and self.speaks(name, t):
             level = self.speech(t)
             if level > 0.03:
                 p["open"] = max(p.get("open", 0.0), level)
@@ -541,6 +544,7 @@ class Scene:
                 self.draw_object(pen, img, name, objects[name], t, i)
         layer = theme.layer()
         actor_pen = pen if layer is None else Pen(layer, boil_seed=pen.boil, cam=pen.cam)
+        actor_pen.hard = layer is not None
         theme.behind(img, [st for st in actors.values() if st["visible"]], self.camera(t))
         for i, (name, st) in enumerate(actors.items()):
             if st["visible"]:

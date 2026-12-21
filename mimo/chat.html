@@ -105,6 +105,18 @@
   .who { border: 2px solid transparent; border-radius: 16px; background: var(--panel); padding: 0 0 8px; overflow: hidden; position: relative; }
   .who img { width: 100%; aspect-ratio: 1; display: block; }
   .who span { display: block; padding-top: 7px; font-size: 14.5px; text-transform: capitalize; }
+  .who b { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 34px; font-weight: 400; color: var(--dim); background: var(--bg); }
+  .attached, .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .attached:not(:empty) { padding: 2px 6px 10px; }
+  .attached button { border: 0; background: none; padding: 0; }
+  .attached img, .thumbs img { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; display: block; }
+  .thumbs { margin: 2px 0 8px; }
+  .actor { display: grid; gap: 12px; }
+  .actor .preview { max-height: 220px; max-width: 100%; border-radius: 12px; justify-self: start; }
+  .actor input, .actor select {
+    font: inherit; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  }
+  .actor .row select { flex: 1; }
   .who:hover { border-color: var(--line); }
   .who[aria-pressed="true"] { border-color: var(--accent); }
   .who[aria-pressed="true"]::after {
@@ -190,8 +202,11 @@
   <div class="compose">
     <form class="box" id="form">
       <div class="pop" id="pop" hidden></div>
+      <div class="attached" id="attached"></div>
       <textarea id="text" rows="1"></textarea>
+      <input type="file" id="files" accept="image/png,image/jpeg,image/webp" multiple hidden>
       <div class="tools">
+        <button type="button" class="tool" id="t-image"></button>
         <button type="button" class="tool" id="t-cast" aria-expanded="false"></button>
         <button type="button" class="tool" id="t-look" aria-expanded="false"></button>
         <button type="button" class="tool" id="t-time" aria-expanded="false"></button>
@@ -210,7 +225,22 @@ const WORDS = {
     hello: "What video shall we make?", lead: "Pick who plays in it, tell the idea, and the video comes out here.",
     who: "Characters", whoHelp: "Up to 4. Leave empty and the AI chooses.", ideas: "Or start from an idea",
     hint: "A funny story about…", hintMore: "Ask for a change, or another video…", send: "Create", more: "Send", stop: "Stop",
-    anyone: "Characters: auto", look: "Style", secs: "s", male: "Male voice", female: "Female voice",
+    anyone: "Characters: auto", look: "Style", secs: "s",
+    voices: { auto: ["Voices: automatic", "Each character speaks with a voice of its age and gender"],
+      male: ["One narrator, a man", "He reads the whole story"], female: ["One narrator, a woman", "She reads the whole story"] },
+    nobody: "No character", nobodyHelp: "Pictures only", add: "Add mine", images: "Pictures", drop: "Remove",
+    newTitle: "Your own character", newLead: "A drawing or a picture on a plain background works best.",
+    file: "Choose a picture", name: "Name", part: { whole: "The whole character", head: "Only the head" },
+    genders: { male: "Man", female: "Woman" }, ages: { child: "Child", young: "Young", adult: "Adult", old: "Old" },
+    create: "Create the character", removeActor: n => `Remove ${n}?`,
+    capcut: "Edit in CapCut", capcutWork: p => `Preparing the layers for CapCut… ${p} %`,
+    capcutDone: "The layers are ready: drag the files of the folder into a CapCut project.",
+    painters: "Who paints the sets?", painter1: "Mimo uses the best free one that is ready, and falls back on another if it fails.",
+    paint: { cloudflare: ["FLUX.2 on Cloudflare", "Powerful and free: about 60 pictures a day with a free Cloudflare account. No logo, no queue."],
+      gemini: ["Nano Banana (Gemini)", "Very powerful, paid by picture with your Gemini key."],
+      free: ["Pollinations", "Free, without an account: one picture every 45 seconds, with a small logo."] },
+    price: p => `About $${p} per picture, billed by Google. Turn it on?`, account: "Account ID", needGemini: "Add your Gemini key above first.",
+    getAccount: "Create a free token",
     looks: { cinema: ["Cinema", "Painted sets, light and fog"], pop: ["Pop", "Bright colours and simple sets"],
       chalk: ["Chalk", "White on a blackboard"], ink: ["Ink", "Black ink on paper"], cave: ["Cave", "Prehistoric wall painting"] },
     steps: { thinking: "Writing the story", voice: "Recording the voice", painting: "Painting the sets",
@@ -244,7 +274,22 @@ const WORDS = {
     hello: "On fait quelle vidéo ?", lead: "Choisis qui joue dedans, raconte ton idée, et la vidéo arrive ici.",
     who: "Personnages", whoHelp: "Jusqu'à 4. Si tu n'en choisis pas, l'IA décide.", ideas: "Ou pars d'une idée",
     hint: "Une histoire drôle sur…", hintMore: "Demande un changement, ou une autre vidéo…", send: "Créer", more: "Envoyer", stop: "Arrêter",
-    anyone: "Personnages : auto", look: "Style", secs: "s", male: "Voix d'homme", female: "Voix de femme",
+    anyone: "Personnages : auto", look: "Style", secs: "s",
+    voices: { auto: ["Voix automatiques", "Chaque personnage parle avec une voix de son âge et de son genre"],
+      male: ["Un narrateur", "Un homme lit toute l'histoire"], female: ["Une narratrice", "Une femme lit toute l'histoire"] },
+    nobody: "Sans personnage", nobodyHelp: "Images seules", add: "Ajouter le mien", images: "Images", drop: "Enlever",
+    newTitle: "Ton propre personnage", newLead: "Un dessin ou une image sur fond uni donne le meilleur résultat.",
+    file: "Choisir une image", name: "Nom", part: { whole: "Le personnage entier", head: "Seulement la tête" },
+    genders: { male: "Homme", female: "Femme" }, ages: { child: "Enfant", young: "Jeune", adult: "Adulte", old: "Âgé" },
+    create: "Créer le personnage", removeActor: n => `Enlever ${n} ?`,
+    capcut: "Modifier dans CapCut", capcutWork: p => `Préparation des calques pour CapCut… ${p} %`,
+    capcutDone: "Les calques sont prêts : fais glisser les fichiers du dossier dans un projet CapCut.",
+    painters: "Qui peint les décors ?", painter1: "Mimo prend le meilleur service gratuit disponible, et un autre s'il ne répond pas.",
+    paint: { cloudflare: ["FLUX.2 chez Cloudflare", "Puissant et gratuit : environ 60 images par jour avec un compte Cloudflare gratuit. Sans logo ni attente."],
+      gemini: ["Nano Banana (Gemini)", "Très puissant, payant à l'image avec ta clé Gemini."],
+      free: ["Pollinations", "Gratuit, sans compte : une image toutes les 45 secondes, avec un petit logo."] },
+    price: p => `Environ ${p} $ par image, facturés par Google. Activer ?`, account: "ID du compte", needGemini: "Ajoute d'abord ta clé Gemini plus haut.",
+    getAccount: "Créer un jeton gratuit",
     looks: { cinema: ["Cinéma", "Décors peints, lumière et brume"], pop: ["Pop", "Couleurs vives et décors simples"],
       chalk: ["Craie", "Blanc sur tableau noir"], ink: ["Encre", "Encre noire sur papier"], cave: ["Grotte", "Peinture préhistorique"] },
     steps: { thinking: "Écriture de l'histoire", voice: "Enregistrement de la voix", painting: "Peinture des décors",
@@ -281,8 +326,9 @@ const store = {
 };
 let lang = store.get("lang", (navigator.language || "en").startsWith("fr") ? "fr" : "en");
 let W = WORDS[lang];
-const prefs = { cast: [], theme: "cinema", seconds: 30, voice: "male", brain: null, painter: "free", ...store.get("prefs", {}) };
-let cast = [], themes = [], brains = [], tasks = {}, current = null, shown = "", polling = null, higgs = null, asked = {};
+const prefs = { cast: [], theme: "cinema", seconds: 30, voice: "auto", nobody: false, brain: null, painter: "auto", ...store.get("prefs", {}) };
+if (!store.get("voices", false)) { prefs.voice = "auto"; store.set("voices", true); }  // every character now has its own
+let cast = [], themes = [], brains = [], painters = [], tasks = {}, attached = [], hasCapcut = false, remote = false, current = null, shown = "", polling = null, higgs = null, asked = {};
 
 /** An element: h("p", {class: "x", onclick: f}, "text", child). Text is never read as HTML. */
 function h(tag, attrs = {}, ...children) {
@@ -307,13 +353,96 @@ const savePrefs = () => { store.set("prefs", prefs); drawTools(); };
 // ------------------------------------------------------------------ choices
 
 function toggleActor(name) {
+  prefs.nobody = false;
   prefs.cast = prefs.cast.includes(name) ? prefs.cast.filter(n => n !== name) : [...prefs.cast, name].slice(-4);
-  savePrefs();
-  document.querySelectorAll(".who").forEach(b => b.setAttribute("aria-pressed", prefs.cast.includes(b.dataset.name)));
+  markActors();
 }
-const castGrid = () => h("div", { class: "cast" }, cast.map(name =>
+function markActors() {
+  savePrefs();
+  document.querySelectorAll(".who[data-name]").forEach(b => b.setAttribute("aria-pressed",
+    b.dataset.name === "" ? prefs.nobody : prefs.cast.includes(b.dataset.name)));
+}
+const titleOf = name => cast.find(c => c.name === name)?.title || name;
+const castGrid = () => h("div", { class: "cast" }, cast.map(({ name, title, mine }) =>
   h("button", { type: "button", class: "who", "data-name": name, "aria-pressed": String(prefs.cast.includes(name)),
-    onclick: () => toggleActor(name) }, h("img", { src: `/portrait/${name}.png`, alt: "" }), h("span", {}, name))));
+    onclick: () => toggleActor(name), oncontextmenu: mine ? e => { e.preventDefault(); removeActor(name, title); } : null },
+    h("img", { src: `/portrait/${name}.png`, alt: "" }), h("span", {}, title))),
+  h("button", { type: "button", class: "who", "data-name": "", "aria-pressed": String(prefs.nobody),
+    onclick: () => { prefs.nobody = !prefs.nobody; prefs.cast = []; markActors(); } },
+    h("b", {}, "🖼"), h("span", {}, W.nobody)),
+  h("button", { type: "button", class: "who", onclick: openActor }, h("b", {}, "+"), h("span", {}, W.add)));
+
+async function loadCast() {
+  ({ cast, looks: themes, capcut: hasCapcut, remote } = await api("/api/start"));
+  prefs.cast = prefs.cast.filter(n => cast.some(c => c.name === n));
+}
+async function removeActor(name, title) {
+  if (!confirm(W.removeActor(title))) return;
+  try { await api("/api/character/forget", { name }); } catch (e) { alert(e.message); }
+  await loadCast();
+  savePrefs();
+  if (!current) drawHello();
+  closePop();
+}
+
+const readFile = file => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result);
+  reader.onerror = () => fail(reader.error);
+  reader.readAsDataURL(file);
+});
+
+function openActor() {
+  closePop();
+  let data = null;
+  const preview = h("img", { alt: "", hidden: true, class: "preview" });
+  const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", "aria-label": W.file, onchange: async () => {
+    if (!file.files[0]) return;
+    data = await readFile(file.files[0]);
+    preview.src = data; preview.hidden = false;
+  } });
+  const name = h("input", { placeholder: W.name, "aria-label": W.name, maxlength: 30, required: true });
+  const select = choices => h("select", {}, Object.entries(choices).map(([v, t]) => h("option", { value: v }, t)));
+  const part = select(W.part), gender = select(W.genders), age = select(W.ages);
+  age.value = "adult";
+  const wrong = h("p", { class: "err" });
+  $("dialog").replaceChildren(h("h1", {}, W.newTitle), h("p", { class: "note" }, W.newLead),
+    h("form", { class: "actor", onsubmit: async e => {
+      e.preventDefault();
+      if (!data) { file.click(); return; }
+      try {
+        const made = await api("/api/character", { data, title: name.value, part: part.value, gender: gender.value, age: age.value });
+        await loadCast();
+        prefs.nobody = false;
+        prefs.cast = [...prefs.cast.filter(n => n !== made.name), made.name].slice(-4);
+        savePrefs();
+        $("dialog").close();
+        if (!current) drawHello();
+      } catch (err) { wrong.textContent = err.message; }
+    } }, file, preview, name, part, h("div", { class: "row" }, gender, age), wrong,
+    h("div", { class: "row" }, h("button", { class: "pill main" }, W.create),
+      h("button", { type: "button", class: "pill", onclick: () => $("dialog").close() }, W.close))));
+  $("dialog").dataset.kind = "actor";
+  $("dialog").showModal();
+}
+
+// ------------------------------------------------------------------ pictures for the video
+
+async function attach(files) {
+  for (const file of [...files].filter(f => f.type.startsWith("image/")).slice(0, 8 - attached.length)) {
+    try { attached.push((await api("/api/upload", { data: await readFile(file) })).picture); } catch (e) { alert(e.message); }
+  }
+  drawAttached();
+}
+function drawAttached() {
+  $("attached").replaceChildren(...attached.map(p => h("button", { type: "button", title: W.drop, "aria-label": W.drop,
+    onclick: () => { attached = attached.filter(x => x !== p); drawAttached(); } }, h("img", { src: `/upload/${p}`, alt: "" }))));
+}
+$("t-image").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", () => { attach($("files").files); $("files").value = ""; });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (!$("dialog").open) attach(e.dataTransfer.files); });
+$("text").addEventListener("paste", e => { if (e.clipboardData.files.length) { e.preventDefault(); attach(e.clipboardData.files); } });
 
 const choices = (key, list) => list.map(([value, title, detail]) =>
   h("button", { type: "button", class: "choice", "aria-pressed": String(prefs[key] === value),
@@ -323,7 +452,7 @@ const POPS = {
   "t-cast": () => [h("h2", {}, W.who), castGrid()],
   "t-look": () => choices("theme", themes.map(t => [t, ...(W.looks[t] || [t, ""])])),
   "t-time": () => choices("seconds", [15, 30, 45, 60].map(s => [s, `${s} ${W.secs}`])),
-  "t-voice": () => choices("voice", [["male", W.male], ["female", W.female]]),
+  "t-voice": () => choices("voice", Object.entries(W.voices).map(([v, t]) => [v, ...t])),
 };
 function closePop() {
   $("pop").hidden = true;
@@ -342,11 +471,13 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); 
 
 function drawTools() {
   const faces = prefs.cast.map(n => h("img", { src: `/portrait/${n}.png`, alt: "" }));
-  const names = prefs.cast.map(n => n[0].toUpperCase() + n.slice(1)).join(", ");
-  $("t-cast").replaceChildren(...faces, names || W.anyone);
+  const names = prefs.cast.map(titleOf).join(", ");
+  $("t-cast").replaceChildren(...faces, names || (prefs.nobody ? W.nobody : W.anyone));
   $("t-look").textContent = (W.looks[prefs.theme] || [prefs.theme])[0];
   $("t-time").textContent = `${prefs.seconds} ${W.secs}`;
-  $("t-voice").textContent = W[prefs.voice];
+  if (!W.voices[prefs.voice]) prefs.voice = "auto";
+  $("t-voice").textContent = W.voices[prefs.voice][0];
+  $("t-image").textContent = "+ " + W.images;
 }
 
 // ------------------------------------------------------------------ conversation
@@ -362,7 +493,7 @@ function drawWork(busy, theme) {
   else if (busy.step === "queue") detail = W.queue;
   else if (busy.step === "writing") detail = W.fixing;
   else if (step === "thinking" && busy.brain === "ollama") detail = W.slow;
-  else if (step === "painting" && busy.total - busy.done > 0 && prefs.painter === "free") detail = W.painter;
+  else if (step === "painting" && busy.total - busy.done > 0 && ["free", "auto"].includes(prefs.painter) && !painters.find(p => p.id === "cloudflare")?.ready) detail = W.painter;
   const items = steps.map((s, i) => h("li", { class: i < at ? "done" : i === at ? "now" : "" },
     h("span", { class: "mark" }, i < at ? "✓" : i === at ? "●" : "○"),
     W.steps[s] + (i === at && s === "painting" && busy.total ? ` (${busy.done + 1}/${busy.total})` : "")));
@@ -375,7 +506,8 @@ function drawWork(busy, theme) {
 }
 
 function drawMessage(m, i, all) {
-  if (m.role === "user") return h("div", { class: "me" }, m.text);
+  if (m.role === "user") return h("div", { class: "me" }, m.pictures ? h("div", { class: "thumbs" },
+    m.pictures.map(p => h("img", { src: `/upload/${p}`, alt: "" }))) : null, m.text);
   const last = i === all.length - 1, parts = [];
   if (m.text) parts.push(h("p", {}, m.text));
   if (m.video) {
@@ -384,7 +516,8 @@ function drawMessage(m, i, all) {
       controls: true, playsinline: true, preload: "metadata" }));
     parts.push(h("div", { class: "row" },
       h("a", { class: "pill main", href: base + encodeURIComponent(m.video), download: m.video }, W.download),
-      h("button", { class: "pill", onclick: () => api("/api/reveal", { project: m.project, video: m.video }) }, W.folder)));
+      remote ? null : h("button", { class: "pill", onclick: () => api("/api/reveal", { project: m.project, video: m.video }) }, W.folder),
+      hasCapcut ? h("button", { class: "pill", onclick: () => toCapcut(m) }, W.capcut) : null), h("p", { class: "note", "data-capcut": m.video }));
     if (m.missing_pictures) parts.push(h("p", { class: "note" }, W.missing(m.missing_pictures)));
   }
   if (m.options?.length && last) parts.push(h("div", { class: "options" },
@@ -397,6 +530,18 @@ function drawMessage(m, i, all) {
       m.error ? h("button", { class: "pill", onclick: openBrains }, W.connect) : null));
   }
   return h("div", { class: "it" }, parts);
+}
+
+async function toCapcut(m) {
+  const note = document.querySelector(`[data-capcut="${m.video}"]`);
+  try { await api("/api/capcut", { project: m.project, video: m.video }); } catch (e) { note.textContent = e.message; return; }
+  const watch = async () => {
+    const t = (await api("/api/brains")).tasks.capcut;
+    note.textContent = t.state === "running" ? W.capcutWork(t.total ? Math.round(100 * t.done / t.total) : 0)
+      : t.state === "done" ? W.capcutDone : t.message;
+    if (t.state === "running") setTimeout(watch, 1000);
+  };
+  watch();
 }
 
 function drawHello() {
@@ -448,8 +593,10 @@ async function send(text) {
   $("send").disabled = true;
   closePop();
   try {
-    const { id } = await api("/api/send", { id: current, text, prefs });
+    const { id } = await api("/api/send", { id: current, text, prefs, pictures: attached });
     $("text").value = "";
+    attached = [];
+    drawAttached();
     grow();
     if (id === current) { shown = ""; refresh(); } else open(id);
   } catch (e) {
@@ -480,14 +627,15 @@ $("burger").addEventListener("click", () => $("side").classList.toggle("open"));
 
 // ------------------------------------------------------------------ connections
 
+const brainsOpen = () => $("dialog").open && $("dialog").dataset.kind === "brains";
 const inUse = () => brains.find(b => b.id === prefs.brain && b.ready) || brains.find(b => b.ready);
 
 async function loadBrains() {
-  ({ brains, tasks } = await api("/api/brains"));
+  ({ brains, tasks, painters } = await api("/api/brains"));
   const b = inUse();
   $("brain-name").textContent = b ? W.ai[b.id][0] : W.auto;
   $("dot").className = "dot" + (b ? "" : " off");
-  if ($("dialog").open && !$("dialog").contains(document.activeElement?.closest("input"))) drawBrains();
+  if (brainsOpen() && !document.activeElement?.closest("dialog input")) drawBrains();
 }
 
 const act = async (name, action) => {
@@ -547,12 +695,38 @@ function drawBrains() {
     else if (!higgs.ready) paint = h("button", { class: "pill", onclick: () => act("higgsfield", "login") }, W.login);
     else paint = h("button", { class: "pill", onclick: () => {
       if (!on && !confirm(W.hfAsk(higgs.price))) return;
-      prefs.painter = on ? "free" : "higgsfield"; savePrefs(); drawBrains();
+      prefs.painter = on ? "auto" : "higgsfield"; savePrefs(); drawBrains();
     } }, on ? W.hfOff : W.hfOn);
   }
+  const best = prefs.painter === "auto" ? (painters.find(p => p.id === "cloudflare")?.ready ? "cloudflare" : "free") : prefs.painter;
+  const paintCards = painters.map(p => {
+    const [title, text] = W.paint[p.id], chosen = p.id === best;
+    let how;
+    if (p.ready) how = h("div", { class: "row" }, h("button", { class: "pill" + (chosen ? "" : " main"), disabled: chosen, onclick: () => {
+      if (p.price && !confirm(W.price(p.price))) return;
+      prefs.painter = p.id; savePrefs(); drawBrains();
+    } }, chosen ? W.used : W.use), p.id === "cloudflare" ? h("button", { class: "pill", onclick: async () => {
+      await api("/api/key", { name: "cloudflare", key: "" }); prefs.painter = "auto"; savePrefs(); loadBrains(); } }, W.forget) : null);
+    else if (p.id === "gemini") how = h("p", {}, W.needGemini);
+    else {
+      const account = h("input", { placeholder: W.account, "aria-label": W.account, autocomplete: "off" });
+      const key = h("input", { type: "password", placeholder: W.key, "aria-label": W.key, autocomplete: "off" });
+      how = h("form", { class: "row", onsubmit: async e => {
+        e.preventDefault();
+        try {
+          await api("/api/key", { name: "cloudflare", key: key.value, account: account.value });
+          prefs.painter = "auto"; savePrefs(); document.activeElement.blur(); loadBrains();
+        } catch (err) { alert(err.message); }
+      } }, h("a", { class: "pill", href: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai/rest-api", target: "_blank", rel: "noopener" },
+        W.getAccount), account, key, h("button", { class: "pill main" }, W.save));
+    }
+    return h("section", { class: "ai" + (chosen ? " on" : "") }, h("header", {}, h("i", { class: "dot" + (p.ready ? "" : " off") }),
+      h("strong", {}, title), p.ready ? h("span", { class: "note" }, W.ready) : null), h("p", {}, text), how);
+  });
   const top = $("dialog").scrollTop;
   $("dialog").replaceChildren(h("h1", {}, W.aiTitle), h("p", { class: "note", style: "margin:0" }, W.aiLead), ...cards,
-    h("section", { class: "ai" + (on ? " on" : ""), style: "margin-top:22px" },
+    h("h1", { style: "margin-top:28px" }, W.painters), h("p", { class: "note", style: "margin:0" }, W.painter1), ...paintCards,
+    h("section", { class: "ai" + (on ? " on" : "") },
       h("header", {}, h("i", { class: "dot" + (higgs?.ready ? "" : " off") }), h("strong", {}, W.hf)),
       h("p", {}, W.hfText, " ", higgs?.ready ? W.credits(higgs.credits, higgs.price) : ""),
       higgs?.ready ? null : taskNote("higgsfield"), paint),
@@ -562,10 +736,11 @@ function drawBrains() {
 }
 const loadHiggs = async () => {
   higgs = await api("/api/higgsfield");
-  if (!higgs.ready && prefs.painter === "higgsfield") { prefs.painter = "free"; savePrefs(); }
-  if ($("dialog").open && !document.activeElement?.closest("dialog input")) drawBrains();
+  if (!higgs.ready && prefs.painter === "higgsfield") { prefs.painter = "auto"; savePrefs(); }
+  if (brainsOpen() && !document.activeElement?.closest("dialog input")) drawBrains();
 };
 function openBrains() {
+  $("dialog").dataset.kind = "brains";
   drawBrains();
   $("dialog").showModal();
   loadBrains();
@@ -574,7 +749,7 @@ function openBrains() {
 $("brain").addEventListener("click", openBrains);
 $("dialog").addEventListener("click", e => { if (e.target === $("dialog")) $("dialog").close(); });
 setInterval(() => {
-  if (!$("dialog").open) return;
+  if (!brainsOpen()) return;
   loadBrains();
   if (["login", "install"].includes(asked.higgsfield) && !higgs?.ready) loadHiggs();
 }, 4000);
@@ -594,8 +769,7 @@ $("lang").addEventListener("click", () => {
   lang = lang === "fr" ? "en" : "fr"; W = WORDS[lang]; store.set("lang", lang); translate();
 });
 (async () => {
-  ({ cast, looks: themes } = await api("/api/start"));
-  prefs.cast = prefs.cast.filter(n => cast.includes(n));
+  await loadCast();
   if (!themes.includes(prefs.theme)) prefs.theme = "cinema";
   current = /^#[0-9a-f]{12}$/.test(location.hash) ? location.hash.slice(1) : null;
   translate();

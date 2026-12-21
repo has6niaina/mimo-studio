@@ -27,8 +27,9 @@ from mimo.paths import SOUNDS_DIR
 TOP_KEYS = {
     "title", "notes", "text", "voice", "language", "rate", "output", "theme", "music", "captions",
     "end_silence", "transition_sound", "transition", "speaker", "character", "characters", "scenes",
-    "$schema",
+    "$schema", "dialogue",
 }  # fmt: skip
+LINE_KEYS = {"who", "text"}
 MUSIC_KEYS = {"file", "mood", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
 SCENE_KEYS = {"start", "decor", "backdrop", "ground", "camera", "actors", "objects", "actions", "transition"}
@@ -121,6 +122,9 @@ def normalize(spec: dict) -> dict:
         spec["captions"] = caps
     if spec.get("transition_sound") == "aucun":
         spec["transition_sound"] = None
+    if isinstance(spec.get("dialogue"), list):  # the narration is what everybody says
+        said = [str(line.get("text", "")).strip() for line in spec["dialogue"] if isinstance(line, dict)]
+        spec["text"] = " ".join(filter(None, said)) or spec.get("text", "")
     scenes = []
     for scene in spec.get("scenes", []):
         if not isinstance(scene, dict):
@@ -239,10 +243,28 @@ class _Checker:
             self.check_scene(f"scenes[{i}]", scene, lang.code)
         if spec.get("character"):
             self.check_character("character", spec["character"])
+        self.check_dialogue(spec.get("dialogue"), scenes)
         speaker = spec.get("speaker")
         if speaker and not any(speaker in (sc.get("actors") or {}) for sc in scenes if isinstance(sc, dict)):
             self.error("speaker", f"no scene has an actor named {speaker!r}")
         return self.issues
+
+    def check_dialogue(self, dialogue, scenes):
+        if dialogue is None:
+            return
+        if not isinstance(dialogue, list) or not dialogue:
+            self.error("dialogue", 'must be a non-empty list of {"who", "text"}')
+            return
+        names = [n for sc in scenes if isinstance(sc, dict) for n in sc.get("actors") or {}]
+        for i, line in enumerate(dialogue):
+            where = f"dialogue[{i}]"
+            if not self.keys(where, line, LINE_KEYS):
+                continue
+            if not isinstance(line.get("text"), str) or not line["text"].strip():
+                self.error(where, '"text" is missing or empty')
+            if line.get("who") != "narrator" and line.get("who") not in names:
+                close = _suggest(line.get("who"), [*names, "narrator"])
+                self.error(where, f'"who" must be narrator or an actor of a scene, got {line.get("who")!r}.{close}')
 
     def check_transition(self, where, value):
         if value is None:

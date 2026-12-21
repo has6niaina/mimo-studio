@@ -18,6 +18,7 @@ import edge_tts
 
 LEAD = 0.30  # silence before the first word
 TAIL = 0.80  # silence after the last word
+RATE = 48000
 
 
 async def _stream(text: str, voice: str, rate: str, mp3_path: Path) -> list[dict]:
@@ -31,6 +32,74 @@ async def _stream(text: str, voice: str, rate: str, mp3_path: Path) -> list[dict
                 start = chunk["offset"] / 1e7
                 words.append({"word": chunk["text"], "start": start, "end": start + chunk["duration"] / 1e7})
     return words
+
+
+async def _stream_all(lines: list[dict], folder: Path) -> list[list[dict]]:
+    gate = asyncio.Semaphore(4)
+
+    async def one(i: int, line: dict):
+        voice = line["voice"]
+        communicate = edge_tts.Communicate(
+            line["text"], voice.name, rate=f"{voice.rate:+d}%", pitch=f"{voice.pitch:+d}Hz", boundary="WordBoundary"
+        )
+        words = []
+        async with gate:
+            with open(folder / f"line-{i}.mp3", "wb") as f:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        f.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        start = chunk["offset"] / 1e7
+                        words.append({"word": chunk["text"], "start": start, "end": start + chunk["duration"] / 1e7})
+        return words
+
+    return await asyncio.gather(*(one(i, line) for i, line in enumerate(lines)))
+
+
+def synth_lines(lines: list[dict], out_dir) -> dict:
+    """Like :func:`synth` for a dialogue: ``[{"who", "text", "voice": casting.Voice}]``, one voice per line.
+
+    Every word also says ``who`` speaks. The lines are brought to the same loudness.
+    """
+    import numpy as np
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    all_words, track, at = [], [np.zeros(int(LEAD * RATE), np.float32)], LEAD
+    spoken = asyncio.run(_stream_all(lines, out))
+    for i, (line, words) in enumerate(zip(lines, spoken)):
+        mp3 = out / f"line-{i}.mp3"
+        if not words:
+            raise RuntimeError(f"Edge TTS returned no word timings for {line['text']!r}")
+        first, length = max(0.0, words[0]["start"] - 0.03), words[-1]["end"] - words[0]["start"] + 0.17
+        cmd = ["ffmpeg", "-v", "error", "-ss", f"{first:.3f}", "-t", f"{length:.3f}", "-i", str(mp3)]
+        cmd += ["-af", line["voice"].filter] if line["voice"].filter else []
+        raw = subprocess.run([*cmd, "-ar", str(RATE), "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True)
+        mp3.unlink()
+        sound = np.frombuffer(raw.stdout, np.float32).copy()
+        loud = np.abs(sound) > 0.02
+        level = float(np.sqrt((sound[loud] ** 2).mean())) if loud.any() else 0.1
+        sound = np.clip(sound * min(4.0, 0.12 / level), -0.98, 0.98)
+        fade = min(len(sound), RATE // 50)
+        sound[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+        for w in words:
+            all_words.append({"word": w["word"], "start": round(at + w["start"] - first, 3),
+                              "end": round(at + w["end"] - first, 3), "who": line["who"]})  # fmt: skip
+        last = i + 1 == len(lines)
+        turn = not last and lines[i + 1]["who"] != line["who"]
+        pause = TAIL if last else 0.32 if turn else 0.2
+        track += [sound, np.zeros(int(pause * RATE), np.float32)]
+        at += len(sound) / RATE + int(pause * RATE) / RATE
+    wav = out / "voice.wav"
+    import wave
+
+    with wave.open(str(wav), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes((np.concatenate(track) * 32767).astype("<i2").tobytes())
+    (out / "words.json").write_text(json.dumps(all_words, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"wav": str(wav), "words": all_words, "duration": at}
 
 
 def duration_of(path) -> float:

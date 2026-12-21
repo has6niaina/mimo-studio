@@ -47,8 +47,11 @@ Directing rules
   that fit the mood, actors of size 190 to 230, slow camera zooms.
 - Make the actors act what is said: an emote on the key word, celebrate for a win, fall then get_up for a setback,
   dance for joy, nod or headshake for yes and no, point at what matters.
-- Set "speaker" to the narrating actor so its mouth follows the voice, or "speaks": true on the actor quoted in a
-  scene. Keep the same character for the same person in every scene.
+- When characters talk, write "dialogue" instead of "text": a list of {"who", "text"} in the order of the video, where
+  who is the name of an actor or "narrator". Each character then speaks with a voice of its own age and gender, and
+  only its mouth moves. Do not write who speaks inside the text.
+- With "text", set "speaker" to the narrating actor so its mouth follows the voice, or "speaks": true on an actor
+  quoted in a scene. Keep the same character for the same person in every scene.
 - Effects are for the moments that matter: at most one fx burst, one camera punch and one transition per scene.
 - Use only the names listed in the reference below: anything else is an error."""
 
@@ -359,12 +362,23 @@ def json_schema() -> dict:
         "$id": "https://github.com/has6niaina/mimo-studio/blob/main/docs/scene.schema.json",
         "title": "Mimo Studio scene file",
         "type": "object",
-        "required": ["text", "scenes"],
+        "required": ["scenes"],
+        "anyOf": [{"required": ["text"]}, {"required": ["dialogue"]}],
         "properties": {
             "$schema": {"type": "string"},
             "title": {"type": "string"},
             "notes": {"type": "string"},
             "text": {"type": "string", "description": "The narration, read by the voice and shown as captions."},
+            "dialogue": {
+                "type": "array",
+                "description": "Who says what; it replaces text, and every character speaks with its own voice.",
+                "items": {
+                    "type": "object",
+                    "required": ["who", "text"],
+                    "properties": {"who": {"type": "string"}, "text": {"type": "string"}},
+                    "additionalProperties": False,
+                },
+            },
             "language": {"type": "string"},
             "voice": {"type": "string"},
             "rate": {"type": "string", "pattern": "^[+-]\\d+%$"},

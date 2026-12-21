@@ -69,6 +69,20 @@ voice speed:
 Matching ignores case, accents and punctuation; a part of a word also matches (`"thirty"` finds `"thirty-seven"`).
 Scene starts are searched after the previous scene start, and actions after their scene start.
 
+## Dialogue
+
+Instead of `text`, a scene file can have a `dialogue`: who says what, in order. Every actor speaks with the voice of
+its character, and only its mouth moves; `narrator` is the voice of the file (`voice`).
+
+```json
+"dialogue": [
+  {"who": "nana", "text": "Dinner is ready!"},
+  {"who": "narrator", "text": "Nobody moved."}
+]
+```
+
+Anchors work as usual: they look for the word in all the lines.
+
 ## Coordinates
 
 The screen is 1080 × 1920; x goes right and y goes down. The ground is at y = 1250 unless the scene sets

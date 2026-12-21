@@ -4,8 +4,19 @@
   "title": "Mimo Studio scene file",
   "type": "object",
   "required": [
-    "text",
     "scenes"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "required": [
+        "dialogue"
+      ]
+    }
   ],
   "properties": {
     "$schema": {
@@ -20,6 +31,26 @@
     "text": {
       "type": "string",
       "description": "The narration, read by the voice and shown as captions."
+    },
+    "dialogue": {
+      "type": "array",
+      "description": "Who says what; it replaces text, and every character speaks with its own voice.",
+      "items": {
+        "type": "object",
+        "required": [
+          "who",
+          "text"
+        ],
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     "language": {
       "type": "string"

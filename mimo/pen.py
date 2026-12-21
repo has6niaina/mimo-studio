@@ -110,6 +110,7 @@ class Pen:
         self.img = img
         self.draw = ImageDraw.Draw(img)
         self.boil = boil_seed
+        self.hard = False  # paste pictures without half-transparent edges, on a canvas that will be cut out
         self.set_cam(cam)
 
     def set_cam(self, cam):
@@ -197,6 +198,9 @@ class Pen:
         part = _sized(im, w, h, flip, shade)
         if abs(angle) > 0.05:
             part = part.rotate(angle, resample=Image.BICUBIC, expand=True)
+        if self.hard:
+            part = part.copy()
+            part.putalpha(part.getchannel("A").point(lambda v: 255 * (v > 127)))
         x, y = self.xf(*centre)
         self.img.paste(part, (round(x * SS - part.width / 2), round(y * SS - part.height / 2)), part)
 

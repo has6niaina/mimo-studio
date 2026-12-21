@@ -84,10 +84,18 @@ def spoken(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("_", " ").replace("#", "")).strip()
 
 
-def structure(spec: dict, cast: list | None = None, theme: str | None = None, folder=".") -> dict:
+def structure(
+    spec: dict,
+    cast: list | None = None,
+    theme: str | None = None,
+    folder=".",
+    pictures: list | None = None,
+    nobody: bool = False,
+) -> dict:
     """A copy of ``spec`` with valid names, keys and positions.
 
     ``cast`` are the characters the user picked and ``theme`` the look they picked: they win over the AI.
+    ``pictures`` are the files the user gave, used as sets; ``nobody`` makes a video of pictures without actors.
     """
     spec = _keys(schema.normalize(copy.deepcopy(spec)), schema.TOP_KEYS)
     spec["text"] = spoken(spec.get("text", ""))
@@ -117,10 +125,24 @@ def structure(spec: dict, cast: list | None = None, theme: str | None = None, fo
 
     scenes = [s for s in spec.get("scenes") or [] if isinstance(s, dict)]
     spec["scenes"] = [_scene(s, i, character_of, cinema, folder) for i, s in enumerate(scenes)]
+    if nobody:
+        for scene in spec["scenes"]:
+            scene["actors"] = {}
+            scene["actions"] = [a for a in scene["actions"] if a["who"] in scene["objects"] or a["who"] == "camera"]
+    elif cast and not any(s["actors"] for s in spec["scenes"]):  # the AI forgot the characters the user chose
+        for scene in spec["scenes"]:
+            for name, x, facing in zip(allowed, (300, 780), (1, -1)):
+                scene["actors"][character_of(name, name)] = {"character": name, "x": x, "facing": facing}
+    _dialogue(spec, roles)
+    if pictures:
+        _own_pictures(spec["scenes"], pictures)
     places: list[str] = []
     for scene in spec["scenes"]:
         place = scene.get("backdrop") or (places[-1] if places and cinema else None)
-        if place and place not in places and len(places) == MAX_SETS:
+        if place and nobody and place not in (pictures or []) and not place.lower().startswith("illustration"):
+            place = f"Illustration of {place}"
+        limit = max(MAX_SETS + 3 * nobody, len(pictures or []))
+        if place and place not in places and len(places) >= limit:
             place = places[-1]
         if place:
             scene["backdrop"] = place
@@ -131,6 +153,46 @@ def structure(spec: dict, cast: list | None = None, theme: str | None = None, fo
         if names:
             spec["speaker"] = max(dict.fromkeys(names), key=names.count)
     return spec
+
+
+def _own_pictures(scenes: list, pictures: list) -> None:
+    """Every picture of the user is shown, in a scene of its own when there are enough scenes."""
+    for scene in scenes:
+        if scene.get("backdrop") not in pictures:
+            scene["backdrop"] = _near(scene.get("backdrop") or "", pictures, 0.9)
+    unused = [p for p in pictures if all(s.get("backdrop") != p for s in scenes)]
+    seen: set = set()
+    for i, scene in enumerate(scenes):
+        if scene["backdrop"] is None or (scene["backdrop"] in seen and unused):
+            scene["backdrop"] = unused.pop(0) if unused else pictures[i % len(pictures)]
+        seen.add(scene["backdrop"])
+
+
+def _dialogue(spec: dict, roles: dict) -> None:
+    """Every line is said by an actor of the video or by the narrator."""
+    if not isinstance(spec.get("dialogue"), list):
+        spec.pop("dialogue", None)
+        return
+    present = [n for s in spec["scenes"] for n in s["actors"]]
+    by_character = {character: name for name, character in roles.items() if name in present}
+    lines = []
+    for line in spec["dialogue"]:
+        if not isinstance(line, dict) or not spoken(line.get("text", "")):
+            continue
+        who = str(line.get("who", "narrator"))
+        who = by_character.get(who) or _near(who, [*present, "narrator"], 0.75) or "narrator"
+        text = re.sub(rf"^\s*{re.escape(who)}\s*:\s*", "", spoken(line["text"]), flags=re.I)
+        if lines and lines[-1]["who"] == who:
+            lines[-1]["text"] += " " + text
+        else:
+            lines.append({"who": who, "text": text})
+    if not lines:
+        spec.pop("dialogue")
+        return
+    spec["dialogue"], spec["text"] = lines, " ".join(line["text"] for line in lines)
+    for scene in spec["scenes"]:
+        for actor in scene["actors"].values():
+            actor.pop("speaks", None)
 
 
 def _scene(scene: dict, index: int, character_of, cinema: bool, folder) -> dict:

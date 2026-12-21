@@ -387,7 +387,7 @@ def cmd_part(args):
 def cmd_studio(args):
     from mimo import web
 
-    web.serve(args.port, open_browser=not args.no_browser)
+    web.serve(args.port, open_browser=not args.no_browser, online=args.online)
 
 
 # ----------------------------------------------------------------------------- parser
@@ -488,6 +488,7 @@ def _parser() -> argparse.ArgumentParser:
     p = add("studio", cmd_studio, "open Mimo Studio in your browser (for ChatGPT, Gemini and other chat assistants)")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    p.add_argument("--online", action="store_true", help="accept other devices through a tunnel, with an access code")
 
     add("themes", cmd_themes, "list themes and decors")
     add("poses", cmd_poses, "list figure poses")

@@ -1,6 +1,7 @@
 {
   "name": "Mr. Tycoon",
   "description": "A rich old businessman with a top hat and a mustache.",
+  "voice": {"gender": "male", "age": "old"},
   "size": 1.0,
   "body": {
     "head": 1.1,

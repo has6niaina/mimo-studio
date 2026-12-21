@@ -1,6 +1,7 @@
 {
   "name": "Lina",
   "description": "A curious student with a ponytail.",
+  "voice": {"gender": "female", "age": "young"},
   "size": 0.95,
   "body": {
     "head": 1.18,

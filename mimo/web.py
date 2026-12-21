@@ -9,6 +9,7 @@ It uses only the standard library. The page itself is ``studio.html``, next to t
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import mimetypes
@@ -23,7 +24,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from mimo import __version__, brains, characters, guide, higgsfield, importer, languages, schema, themes
+from mimo import (
+    __version__,
+    access,
+    backdrops,
+    brains,
+    capcut,
+    characters,
+    guide,
+    higgsfield,
+    importer,
+    languages,
+    painters,
+    schema,
+    themes,
+    uploads,
+)  # fmt: skip
 from mimo.director import Director, looks
 from mimo.mcp_server import Studio, ToolError
 
@@ -125,12 +141,55 @@ class Handler(BaseHTTPRequestHandler):
     director: Director
     tasks: Tasks
     portraits: dict
+    access: access.Access | None = None
     port: int
 
     # ----------------------------------------------------------------- plumbing
 
     def log_message(self, fmt, *args):  # keep the terminal quiet
         pass
+
+    def _remote(self) -> bool:
+        """Does this request come from another device, through a tunnel?"""
+        host = (self.headers.get("Host") or "").split(":")[0]
+        return host not in ("127.0.0.1", "localhost") or any(self.headers.get(h) for h in access.FORWARDED)
+
+    def _allowed(self) -> bool:
+        """Answer requests that may not go further: other sites, and other devices without the code."""
+        if not self._remote():
+            if self._host_ok():
+                return True
+            self._error("forbidden", 403)
+            return False
+        origin, host = self.headers.get("Origin"), self.headers.get("Host") or ""
+        path = urlparse(self.path).path
+        if self.access is None or (origin is not None and origin != f"https://{host}"):
+            self._error("forbidden", 403)
+        elif self.access.knows(self.headers.get("Cookie")):
+            if path not in access.LOCAL_ONLY:
+                return True
+            self._error("only possible on the computer where Mimo runs", 403)
+        elif self.command == "POST" and path == "/login":
+            self._login()
+        elif self.command != "POST" and path == "/":
+            self._login_page()
+        else:
+            self._error("the access code is needed", 401)
+        return False
+
+    def _login(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        form = parse_qs(self.rfile.read(length).decode("utf-8", "replace")) if 0 < length < 1000 else {}
+        cookie = self.access.enter(form.get("code", [""])[0])
+        if cookie:
+            self._send(303, b"", "text/plain", {"Location": "/", "Set-Cookie": cookie})
+        else:
+            self._login_page("Wrong code, or too many tries: wait a minute.", 401)
+
+    def _login_page(self, message: str = "", status: int = 200):
+        policy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+        html = access.PAGE.format(message=message).encode("utf-8")
+        self._send(status, html, "text/html; charset=utf-8", {"Content-Security-Policy": policy})
 
     def _host_ok(self) -> bool:
         """Refuse requests that do not come from our own page (DNS rebinding, other sites)."""
@@ -160,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
-        if length > 5_000_000:
+        if length > (30_000_000 if self.path in ("/api/upload", "/api/character") else 5_000_000):
             raise ToolError("request too large")
         data = json.loads(self.rfile.read(length) or b"{}")
         if not isinstance(data, dict):
@@ -173,8 +232,8 @@ class Handler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_GET(self):
-        if not self._host_ok():
-            return self._error("forbidden", 403)
+        if not self._allowed():
+            return
         url = urlparse(self.path)
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         try:
@@ -191,15 +250,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"text": path.read_text(encoding="utf-8"), "example": "examples" in path.parts})
             elif url.path == "/api/start":
                 names = sorted(characters.builtin_names(), key=lambda n: (n not in FIRST_FACES, n))
-                self._json({"cast": names, "looks": looks()})
+                people = [
+                    {"name": n, "title": characters.find(n).title, "mine": n.startswith(uploads.MINE)} for n in names
+                ]
+                self._json(
+                    {
+                        "cast": people,
+                        "looks": looks(),
+                        "capcut": capcut.installed() and not self._remote(),
+                        "remote": self._remote(),
+                    }
+                )
             elif url.path == "/api/chats":
                 self._json({"chats": self.director.list()})
             elif url.path == "/api/chat":
                 self._json(self.director.chat(query.get("id", "")))
             elif url.path == "/api/brains":
-                self._json({"brains": brains.available(), "tasks": self.tasks.all()})
+                self._json({"brains": brains.available(), "painters": painters.available(), "tasks": self.tasks.all()})
             elif url.path == "/api/higgsfield":
                 self._json(higgsfield.status())
+            elif re.fullmatch(r"/upload/[0-9a-f]{16}\.jpg", url.path):
+                path = self.director.uploads / url.path.rpartition("/")[2]
+                self._send(200, path.read_bytes(), "image/jpeg") if path.is_file() else self._error("not found", 404)
             elif url.path.startswith("/portrait/"):
                 self.portrait(url.path[len("/portrait/") :].rsplit(".", 1)[0])
             elif url.path == "/api/job":
@@ -213,8 +285,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(str(exc))
 
     def do_POST(self):
-        if not self._host_ok():
-            return self._error("forbidden", 403)
+        if not self._allowed():
+            return
         routes = {
             "/api/prompt": self.prompt,
             "/api/import": self.import_answer,
@@ -224,6 +296,10 @@ class Handler(BaseHTTPRequestHandler):
             "/api/render": self.render,
             "/api/send": self.send_message,
             "/api/stop": self.stop_chat,
+            "/api/upload": self.upload,
+            "/api/character": self.new_character,
+            "/api/character/forget": self.forget_character,
+            "/api/capcut": self.capcut,
             "/api/forget": self.forget_chat,
             "/api/connect": self.connect,
             "/api/key": self.save_key,
@@ -245,11 +321,48 @@ class Handler(BaseHTTPRequestHandler):
             "cast": [c for c in wish.get("cast") or [] if c in characters.builtin_names()][:4],
             "theme": wish.get("theme") if wish.get("theme") in themes.THEMES else "cinema",
             "seconds": max(10, min(90, int(wish.get("seconds") or 30))),
-            "voice": "female" if wish.get("voice") == "female" else "male",
+            "voice": wish.get("voice") if wish.get("voice") in ("male", "female") else "auto",
+            "nobody": bool(wish.get("nobody")),
             "brain": wish.get("brain") if wish.get("brain") in brains.ASK else None,
-            "painter": "higgsfield" if wish.get("painter") == "higgsfield" else "free",
+            "painter": wish.get("painter") if wish.get("painter") in backdrops.SERVICES else "auto",
         }
-        return {"id": self.director.send(body.get("id") or None, body.get("text", ""), prefs)}
+        if self._remote() and prefs["painter"] in painters.PAID:  # only this computer spends money
+            prefs["painter"] = "auto"
+        return {"id": self.director.send(body.get("id") or None, body.get("text", ""), prefs, body.get("pictures"))}
+
+    def _picture(self, body: dict) -> bytes:
+        try:
+            return base64.b64decode(str(body.get("data", "")).partition(",")[2], validate=True)
+        except ValueError:
+            raise ToolError("this file could not be read") from None
+
+    def upload(self, body: dict) -> dict:
+        return {"picture": uploads.save_photo(self._picture(body), self.director.uploads)}
+
+    def new_character(self, body: dict) -> dict:
+        name = uploads.make_character(
+            self._picture(body), str(body.get("title", "")), body.get("part"), body.get("gender"), body.get("age")
+        )
+        self.portraits.pop(name, None)
+        return {"name": name}
+
+    def forget_character(self, body: dict) -> dict:
+        uploads.forget_character(body.get("name", ""))
+        return {}
+
+    def capcut(self, body: dict) -> dict:
+        """Prepare the layers of a video, then open CapCut."""
+        folder = self.studio.scene_path(body.get("project", "")).parent
+        scene = folder / "scene.json"
+        version = re.search(r"-v(\d+)\.mp4$", str(body.get("video", "")))
+        older = folder / f"scene-v{version.group(1) if version else 1}.json"
+        scene = older if older.is_file() else scene
+
+        def work(progress):
+            capcut.open_app(capcut.export(scene, progress))
+
+        self.tasks.start("capcut", work)
+        return {}
 
     def stop_chat(self, body: dict) -> dict:
         self.director.stop(body.get("id", ""))
@@ -277,6 +390,11 @@ class Handler(BaseHTTPRequestHandler):
         if name not in brains.KEY_NAMES:
             raise ToolError("unknown service")
         changes = {f"{name}_key": str(body.get("key") or "").strip()}
+        if name == "cloudflare" and changes["cloudflare_key"]:
+            account = str(body.get("account") or "").strip()
+            if not re.fullmatch(r"[0-9a-f]{32}", account):
+                raise ToolError("the Cloudflare account ID has 32 letters and digits")
+            changes["cloudflare_account"] = account
         if name == "openai":
             url = str(body.get("url") or "").strip()
             if url and not re.match(r"https://|http://(localhost|127\.0\.0\.1)[:/]", url):
@@ -437,7 +555,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(
-    port: int = 8765, studio: Studio | None = None, director: Director | None = None
+    port: int = 8765, studio: Studio | None = None, director: Director | None = None, code: access.Access | None = None
 ) -> ThreadingHTTPServer:
     """A studio server on 127.0.0.1 (``port`` 0 picks a free port)."""
     studio = studio or Studio()
@@ -452,6 +570,7 @@ def make_server(
             "director": director or Director(studio.projects),
             "tasks": Tasks(),
             "portraits": {},
+            "access": code,
         },
     )
     httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
@@ -459,14 +578,17 @@ def make_server(
     return httpd
 
 
-def serve(port: int = 8765, open_browser: bool = True, studio: Studio | None = None):
-    """Run the studio until Ctrl-C."""
+def serve(port: int = 8765, open_browser: bool = True, studio: Studio | None = None, online: bool = False):
+    """Run the studio until Ctrl-C; ``online`` lets other devices in, with a code, through a tunnel."""
+    code = access.Access() if online else None
     try:
-        httpd = make_server(port, studio)
+        httpd = make_server(port, studio, code=code)
     except OSError as exc:
         raise SystemExit(f"Port {port} is busy ({exc.strerror}): try  mimo studio --port {port + 1}") from None
     url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     print(f"Mimo Studio is open at {url}  (Ctrl-C to stop)")
+    if code:
+        print(f"Access code for other devices: {code.code}\nKeep it to yourself: it opens your studio and your AIs.")
     threading.Thread(target=brains.start_ollama, daemon=True).start()  # so the local AI is ready
     if open_browser:
         threading.Timer(0.5, webbrowser.open, (url,)).start()

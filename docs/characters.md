@@ -133,7 +133,16 @@ A character can also live in the scene file itself, under `"characters"`:
 Names are looked up in this order: the scene file's `"characters"`, then `<project>/characters/<name>/`, then Mimo
 Studio's `characters/<name>/`.
 
+### Voice
+
+`"voice": {"gender": "female", "age": "old"}` chooses how the character sounds in a `dialogue`. `gender` is `male` or
+`female`; `age` is `child`, `young`, `adult` or `old`; add `"effect": "robot"` for a machine.
+
 ## Characters made of pictures
+
+The shortest way is **Add mine** in the [chat studio](chat-studio.md). It uses one picture, `head` or `whole` (the
+entire character, which then moves like a paper puppet). For arms and legs that bend, give one picture per part:
+
 
 Put PNG files (with a transparent background) next to `character.json` and list them under `images`:
 

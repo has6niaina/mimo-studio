@@ -12,6 +12,8 @@ Keys are kept in the user's own settings folder, readable by them only, never in
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
 import random
@@ -25,12 +27,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from PIL import Image
+
 from mimo.paths import ROOT
 
 TOOLS_DIR = ROOT / ".tools"
 PACKAGES = {"claude": "@anthropic-ai/claude-code", "higgsfield": "@higgsfield/cli"}
 SETTINGS = Path(os.environ.get("MIMO_SETTINGS") or Path.home() / ".config" / "mimo-studio" / "settings.json")
-KEY_NAMES = {"free": "POLLINATIONS_API_KEY", "gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY"}
+KEY_NAMES = {"free": "POLLINATIONS_API_KEY", "gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY",
+             "cloudflare": "CLOUDFLARE_API_TOKEN"}  # fmt: skip
 OLLAMA = "http://127.0.0.1:11434"
 LOCAL_MODEL = "gemma4:12b-it-qat"  # 7.2 GB, multilingual, runs on 16 GB of memory
 _lock = threading.Lock()
@@ -146,6 +151,28 @@ def claude_ready(fresh: bool = False) -> bool:
 # ----------------------------------------------------------------------------- asking
 
 
+def _with_pictures(messages: list) -> list:
+    """OpenAI's format for messages that carry ``pictures`` (paths of JPEG files)."""
+    out = []
+    for m in messages:
+        content = m["content"]
+        if m.get("pictures"):
+            urls = [f"data:image/jpeg;base64,{_small(p)}" for p in m["pictures"]]
+            content = [{"type": "text", "text": content}]
+            content += [{"type": "image_url", "image_url": {"url": u}} for u in urls]
+        out.append({"role": m["role"], "content": content})
+    return out
+
+
+def _small(path) -> str:
+    """A picture small enough for an AI to look at, in base64."""
+    image = Image.open(path).convert("RGB")
+    image.thumbnail((768, 768))
+    data = io.BytesIO()
+    image.save(data, "JPEG", quality=80)
+    return base64.b64encode(data.getvalue()).decode("ascii")
+
+
 def _post(url: str, body: dict, headers: dict, timeout: float) -> dict:
     data = json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
@@ -157,7 +184,7 @@ def _post(url: str, body: dict, headers: dict, timeout: float) -> dict:
 
 def _chat(url: str, model: str, messages: list, token: str = "", timeout: float = 240, **more) -> str:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    data = _post(url, {"model": model, "messages": messages, **more}, headers, timeout)
+    data = _post(url, {"model": model, "messages": _with_pictures(messages), **more}, headers, timeout)
     return data["choices"][0]["message"].get("content") or ""
 
 
@@ -265,11 +292,14 @@ def _ask_ollama(system: str, messages: list, wait) -> str:
     models = ollama_models()
     if not models:
         raise BrainError("Ollama is not running, or has no model yet.")
+    looking = [{"role": m["role"], "content": m["content"],
+                **({"images": [_small(p) for p in m["pictures"]]} if m.get("pictures") else {})}
+               for m in messages]  # fmt: skip
     wish = settings().get("ollama_model")
     model = wish if wish in models else LOCAL_MODEL if LOCAL_MODEL in models else models[0]
     body = {"model": model, "stream": False, "think": False, "format": "json", "keep_alive": "10m",
             "options": {"num_ctx": 16384, "temperature": 0.8},
-            "messages": [{"role": "system", "content": system}, *messages]}  # fmt: skip
+            "messages": [{"role": "system", "content": system}, *looking]}  # fmt: skip
     return _post(f"{OLLAMA}/api/chat", body, {}, 900)["message"]["content"]
 
 

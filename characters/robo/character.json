@@ -1,6 +1,7 @@
 {
   "name": "Robo",
   "description": "A robot built only from pictures: head expressions and body parts.",
+  "voice": {"gender": "male", "age": "adult", "effect": "robot"},
   "size": 1.0,
   "body": {
     "head": 1.2,

@@ -1,6 +1,7 @@
 {
   "name": "Kofi",
   "description": "A sporty, cheerful runner.",
+  "voice": {"gender": "male", "age": "young"},
   "size": 1.02,
   "body": {
     "head": 1.12,

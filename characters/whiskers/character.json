@@ -1,6 +1,7 @@
 {
   "name": "Whiskers",
   "description": "A cat made from pictures: one head image per expression, drawn body.",
+  "voice": {"gender": "male", "age": "child"},
   "size": 0.95,
   "body": {
     "head": 1.25,

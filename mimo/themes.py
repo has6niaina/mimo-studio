@@ -64,7 +64,7 @@ class Theme:
         """The background ``age`` seconds after the scene started."""
         return self.background()
 
-    def with_picture(self, path):
+    def with_picture(self, path, move: str = ""):
         """This theme in front of a picture. Only ``cinema`` uses one."""
         return self
 
