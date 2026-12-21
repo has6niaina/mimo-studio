@@ -20,7 +20,8 @@ Run commands from this skill's folder (the one containing this file). If `.venv`
 
 On Windows the command is `.venv\Scripts\mimo`. On macOS, add `/opt/homebrew/bin` to `PATH` if ffmpeg is not found.
 
-Full format reference: [docs/scene-format.md](docs/scene-format.md). Languages and voices:
+Run `.venv/bin/mimo guide` once before writing a scene file: it lists every pose, action, object, character, decor
+and effect, generated from the code. Full format reference: [docs/scene-format.md](docs/scene-format.md). Languages and voices:
 [docs/languages.md](docs/languages.md). Examples: [examples/](examples/) (the same video in English, French and
 Spanish, and a 41-second French video with one decor per scene).
 

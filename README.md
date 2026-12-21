@@ -26,7 +26,9 @@ the text with a free neural voice, adds word-by-word captions and sound effects,
   transitions (fade, wipe, slide, zoom, circle).
 - **Synchronised to the voice**: every action is anchored to a spoken word, so timing stays right when the voice
   changes.
-- **Works with Claude Code** as a skill, and from any terminal with the `mimo` command.
+- **Works with any AI**: Claude, ChatGPT, Gemini, Mistral, DeepSeek or a local model writes the scene file, and
+  Mimo Studio renders it the same way. It comes with a browser studio, an MCP server, instructions for coding
+  agents, and the `mimo` command in any terminal.
 
 ![Lip sync, emotes, a fall, confetti and a dance from examples/showcase-en](docs/images/showcase.jpg)
 
@@ -147,14 +149,26 @@ mimo character sheet zoe              # Zoe in every pose and move, on one pictu
 Characters can also be made of your own PNG pictures: a head for each expression (blink, talk, happy, sad,
 surprised) and, if you like, every body part. See **[docs/characters.md](docs/characters.md)**.
 
-## With Claude Code
+## With any AI assistant
 
-After `install.py`, Claude Code knows the skill. Ask, in any language:
+Ask, in any language:
 
 > Make a Mimo video about the 50/30/20 budget rule, in Spanish, 40 seconds.
 
-Claude writes the script and the storyboard, waits for your approval, writes the scene file, checks a contact sheet,
-renders, and gives you the MP4. See [SKILL.md](SKILL.md) for what it follows.
+The assistant writes the script, a storyboard and the scene file. Mimo Studio checks it, shows a contact sheet and
+renders it. Every assistant gets the same guide, generated from the code, and the same error messages.
+
+- **Coding agents** (Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot, Aider ...): open this folder and ask. They
+  read [SKILL.md](SKILL.md), [AGENTS.md](AGENTS.md) or [GEMINI.md](GEMINI.md).
+- **Apps with MCP** (Claude Desktop, Gemini CLI, Cursor, VS Code, LM Studio ...): `mimo mcp --config <app>` prints
+  the configuration. The assistant can then save, check, preview and render by itself.
+- **Any chat assistant** (ChatGPT, Gemini, Claude, Mistral, DeepSeek ...): `mimo studio` opens a page in your
+  browser. It writes the prompt for you, takes the assistant's answer, shows its mistakes with a ready-made fix
+  request, previews and renders.
+
+![Mimo Studio in the browser](docs/images/studio.jpg)
+
+Step by step: **[docs/ai-assistants.md](docs/ai-assistants.md)**.
 
 ## Commands
 
@@ -171,6 +185,11 @@ renders, and gives you the MP4. See [SKILL.md](SKILL.md) for what it follows.
 | `mimo characters` | the characters you can use |
 | `mimo character new\|sheet\|check <name>` | create a character, picture it in every move, check it |
 | `mimo fonts [install arabic]` | fonts per script |
+| `mimo studio` | Mimo Studio in your browser, for ChatGPT, Gemini and other chat assistants |
+| `mimo prompt "<topic>" [--language fr] [--copy]` | a prompt for any chat assistant |
+| `mimo import [file] [--clipboard]` | saves the assistant's answer as a project and lists its mistakes |
+| `mimo mcp [--config <app>]` | the MCP server for AI apps, or its configuration |
+| `mimo guide` / `mimo schema` | the rules and vocabulary for assistants / the JSON Schema of the scene file |
 
 `<project>` is a `scene.json`, its folder, or a folder name inside `projects/`. Defaults (`theme`, `language`) are
 in `config.json`.
@@ -184,9 +203,10 @@ examples/        ready-to-render scene files
 projects/        your videos (not tracked by git)
 sounds/          100 free sound effects (Kenney, CC0)
 fonts/           downloaded or custom fonts (not tracked)
-docs/            scene format, characters and language guides
+docs/            scene format, characters, languages, AI assistants, JSON Schema
 tests/           automated tests:  python -m pytest
 SKILL.md         instructions for Claude Code
+AGENTS.md        instructions for other coding agents (GEMINI.md and CLAUDE.md point to it)
 tools/           scripts that draw the sample picture characters
 install.py       installer for macOS, Windows and Linux
 ```

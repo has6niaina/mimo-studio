@@ -1,0 +1,645 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/has6niaina/mimo-studio/blob/main/docs/scene.schema.json",
+  "title": "Mimo Studio scene file",
+  "type": "object",
+  "required": [
+    "text",
+    "scenes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string",
+      "description": "The narration, read by the voice and shown as captions."
+    },
+    "language": {
+      "type": "string"
+    },
+    "voice": {
+      "type": "string"
+    },
+    "rate": {
+      "type": "string",
+      "pattern": "^[+-]\\d+%$"
+    },
+    "output": {
+      "type": "string"
+    },
+    "theme": {
+      "enum": [
+        "cave",
+        "chalk",
+        "ink",
+        "pop"
+      ]
+    },
+    "speaker": {
+      "type": "string"
+    },
+    "transition": {
+      "anyOf": [
+        {
+          "enum": [
+            "circle",
+            "cut",
+            "fade",
+            "slide",
+            "wipe",
+            "zoom"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "circle",
+                "cut",
+                "fade",
+                "slide",
+                "wipe",
+                "zoom"
+              ]
+            },
+            "duration": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "transition_sound": {
+      "type": "string"
+    },
+    "end_silence": {
+      "type": "number"
+    },
+    "music": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "volume": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "captions": {
+      "type": "object",
+      "properties": {
+        "y": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "highlight": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_width": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "characters": {
+      "type": "object",
+      "description": "Characters written inside the scene file (see docs/characters.md).",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "description": "Seconds, or a word of the text: \"word\", \"word#2\", \"end:word\", \"word+0.4\"."
+          },
+          "decor": {
+            "enum": [
+              "mountains",
+              "city",
+              "office",
+              "bedroom",
+              "beach",
+              "night",
+              "studio",
+              null
+            ]
+          },
+          "ground": {
+            "type": [
+              "number",
+              "boolean"
+            ]
+          },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "zoom": {
+                "type": "number"
+              },
+              "center": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "additionalProperties": false
+          },
+          "actors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "character": {
+                  "type": "string",
+                  "description": "A built-in character, or one in characters/."
+                },
+                "x": {
+                  "type": "number"
+                },
+                "facing": {
+                  "enum": [
+                    1,
+                    -1
+                  ]
+                },
+                "pose": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "angry",
+                        "arms_crossed",
+                        "carry",
+                        "crouch",
+                        "cry",
+                        "facepalm",
+                        "hands_on_hips",
+                        "happy",
+                        "hello",
+                        "kneel",
+                        "laugh",
+                        "leap",
+                        "neutral",
+                        "point",
+                        "point_up",
+                        "present",
+                        "push",
+                        "sad",
+                        "scared",
+                        "shrug",
+                        "sit",
+                        "surprised",
+                        "think",
+                        "tired",
+                        "victory"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "base": {
+                          "enum": [
+                            "angry",
+                            "arms_crossed",
+                            "carry",
+                            "crouch",
+                            "cry",
+                            "facepalm",
+                            "hands_on_hips",
+                            "happy",
+                            "hello",
+                            "kneel",
+                            "laugh",
+                            "leap",
+                            "neutral",
+                            "point",
+                            "point_up",
+                            "present",
+                            "push",
+                            "sad",
+                            "scared",
+                            "shrug",
+                            "sit",
+                            "surprised",
+                            "think",
+                            "tired",
+                            "victory"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "size": {
+                  "type": "number"
+                },
+                "ground": {
+                  "type": "number"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "speaks": {
+                  "type": "boolean"
+                },
+                "idle": {
+                  "type": "boolean"
+                },
+                "blink": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "objects": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "arrow",
+                    "banknote",
+                    "battery",
+                    "box",
+                    "bubble",
+                    "bulb",
+                    "chart",
+                    "check",
+                    "circle",
+                    "clock",
+                    "cloud",
+                    "coin",
+                    "cross",
+                    "door",
+                    "flag",
+                    "ground",
+                    "heart",
+                    "house",
+                    "line",
+                    "mountain",
+                    "phone",
+                    "stairs",
+                    "star",
+                    "sun",
+                    "target",
+                    "text",
+                    "tree"
+                  ]
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "angle": {
+                  "type": "number"
+                },
+                "scale": {
+                  "type": "number"
+                },
+                "front": {
+                  "type": "boolean"
+                }
+              },
+              "description": "Plus the parameters of its type (see `mimo objects`)."
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "who",
+                "do"
+              ],
+              "properties": {
+                "actor": {},
+                "angle": {},
+                "arc": {},
+                "arm": {},
+                "at": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "Seconds, or a word of the text: \"word\", \"word#2\", \"end:word\", \"word+0.4\"."
+                },
+                "backwards": {},
+                "blend": {},
+                "center": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "color": {
+                  "enum": [
+                    "accent",
+                    "bg",
+                    "blue",
+                    "dim",
+                    "green",
+                    "ink",
+                    "red"
+                  ]
+                },
+                "count": {},
+                "decimal_comma": {},
+                "direction": {
+                  "enum": [
+                    "back",
+                    "forward"
+                  ]
+                },
+                "do": {
+                  "enum": [
+                    "appear",
+                    "attach",
+                    "bounce",
+                    "bow",
+                    "celebrate",
+                    "coins",
+                    "color",
+                    "confetti",
+                    "count",
+                    "dance",
+                    "detach",
+                    "dizzy",
+                    "drop",
+                    "dust",
+                    "emote",
+                    "erase",
+                    "face",
+                    "fall",
+                    "float",
+                    "follow",
+                    "get_up",
+                    "headshake",
+                    "hearts",
+                    "hide",
+                    "hop",
+                    "jump",
+                    "look",
+                    "money",
+                    "move",
+                    "nod",
+                    "pop",
+                    "pose",
+                    "pulse",
+                    "punch",
+                    "reach",
+                    "rotate",
+                    "run",
+                    "scale",
+                    "shake",
+                    "show",
+                    "sparkles",
+                    "spin",
+                    "talk",
+                    "text",
+                    "vanish",
+                    "walk",
+                    "wave",
+                    "wiggle",
+                    "zoom"
+                  ]
+                },
+                "duration": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ease": {
+                  "enum": [
+                    "smooth",
+                    "linear",
+                    "in",
+                    "out",
+                    "back",
+                    "elastic",
+                    "bounce"
+                  ]
+                },
+                "emote": {
+                  "enum": [
+                    "!",
+                    "?",
+                    "heart",
+                    "idea",
+                    "sweat",
+                    "anger",
+                    "zzz",
+                    "music",
+                    "dizzy"
+                  ]
+                },
+                "facing": {},
+                "format": {},
+                "from": {},
+                "ground": {},
+                "height": {},
+                "hold": {},
+                "limb": {},
+                "offset": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "path": {},
+                "pose": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "angry",
+                        "arms_crossed",
+                        "carry",
+                        "crouch",
+                        "cry",
+                        "facepalm",
+                        "hands_on_hips",
+                        "happy",
+                        "hello",
+                        "kneel",
+                        "laugh",
+                        "leap",
+                        "neutral",
+                        "point",
+                        "point_up",
+                        "present",
+                        "push",
+                        "sad",
+                        "scared",
+                        "shrug",
+                        "sit",
+                        "surprised",
+                        "think",
+                        "tired",
+                        "victory"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "base": {
+                          "enum": [
+                            "angry",
+                            "arms_crossed",
+                            "carry",
+                            "crouch",
+                            "cry",
+                            "facepalm",
+                            "hands_on_hips",
+                            "happy",
+                            "hello",
+                            "kneel",
+                            "laugh",
+                            "leap",
+                            "neutral",
+                            "point",
+                            "point_up",
+                            "present",
+                            "push",
+                            "sad",
+                            "scared",
+                            "shrug",
+                            "sit",
+                            "surprised",
+                            "think",
+                            "tired",
+                            "victory"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "reverse": {},
+                "scale": {},
+                "smooth": {},
+                "sound": {},
+                "sound_at": {},
+                "speed": {},
+                "strength": {},
+                "target": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "text": {},
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  ]
+                },
+                "turns": {},
+                "value": {},
+                "volume": {},
+                "who": {
+                  "type": "string",
+                  "description": "An actor or object name, \"camera\" or \"fx\"."
+                },
+                "x": {},
+                "y": {},
+                "zoom": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "transition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "circle",
+                  "cut",
+                  "fade",
+                  "slide",
+                  "wipe",
+                  "zoom"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "circle",
+                      "cut",
+                      "fade",
+                      "slide",
+                      "wipe",
+                      "zoom"
+                    ]
+                  },
+                  "duration": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

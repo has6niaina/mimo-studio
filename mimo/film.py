@@ -157,11 +157,14 @@ class Film:
             name = name.replace(".mp4", f"-{self.theme.name}.mp4")
         return self.dir / name
 
-    def render(self, quiet: bool = False) -> Path:
+    def render(self, quiet: bool = False, on_progress=None) -> Path:
+        """Draw every frame, mix the sound and write the MP4; ``on_progress(done, total)`` follows the drawing."""
         out = self.output_path()
         picture = self.dir / f"picture-{self.theme.name}.mp4"
 
         def progress(done, total):
+            if on_progress:
+                on_progress(done, total)
             if not quiet and (done % 15 == 0 or done == total):
                 bar = "#" * int(30 * done / total)
                 print(f"\r  drawing [{bar:<30}] {done}/{total} frames", end="", file=sys.stderr, flush=True)

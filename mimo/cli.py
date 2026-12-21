@@ -7,6 +7,10 @@
     mimo render projects/my-video       the final MP4
     mimo characters                     the cast you can use
     mimo character sheet lina           a character in every pose and move
+    mimo prompt "topic" --copy          a prompt for ChatGPT, Gemini or any assistant
+    mimo import --clipboard             save the assistant's answer as a project
+    mimo mcp --config claude-desktop    connect an AI app to Mimo Studio
+    mimo studio                         the same in your browser
 
 Run ``mimo --help`` or ``mimo <command> --help`` for every option.
 """
@@ -22,6 +26,9 @@ import time
 from pathlib import Path
 
 from mimo import __version__
+
+# Apps for which `mimo mcp --config` prints a configuration (kept here so the parser loads fast).
+MCP_APPS = ("claude-desktop", "claude-code", "gemini", "codex", "cursor", "vscode", "windsurf", "lmstudio")
 
 # Homebrew installs FriBiDi where macOS does not look for libraries by default. Pillow needs it to
 # draw Arabic, Hebrew and Indic text, and the path must be set before the process starts.
@@ -287,6 +294,87 @@ def cmd_character(args):
     print(out)
 
 
+def cmd_guide(_args):
+    from mimo import guide
+
+    print(f"{guide.WORKFLOW}\n\n{guide.RULES}\n\n{guide.reference()}")
+
+
+def cmd_prompt(args):
+    from mimo import guide, importer
+
+    text = guide.prompt(args.topic, args.language, args.theme, args.seconds, args.cast)
+    if args.copy:
+        if importer.write_clipboard(text):
+            print("The prompt is in your clipboard: paste it into ChatGPT, Gemini, Claude or any assistant.")
+            print("Then copy its whole answer and run:  mimo import --clipboard")
+            return
+        print("Could not reach the clipboard; here is the prompt:\n", file=sys.stderr)
+    print(text)
+
+
+def cmd_import(args):
+    from mimo import guide, importer, schema
+
+    if args.clipboard:
+        text = importer.read_clipboard()
+        if text is None:
+            raise SystemExit("Could not read the clipboard: save the answer to a file and run  mimo import answer.txt")
+    elif args.file and args.file != "-":
+        text = Path(args.file).read_text(encoding="utf-8")
+    else:
+        if sys.stdin.isatty():
+            print("Paste the assistant's answer, then press Ctrl-D (Ctrl-Z then Enter on Windows):", file=sys.stderr)
+        text = sys.stdin.read()
+    try:
+        spec = importer.extract_json(text)
+        path = importer.save_project(spec, args.name, force=args.force)
+    except importer.SceneTextError as exc:
+        raise SystemExit(f"Nothing imported: {exc}") from None
+    print(f"Saved {path}")
+    issues = schema.validate(schema.normalize(spec), path.parent)
+    for issue in issues:
+        print(issue)
+    if any(i.level == "error" for i in issues):
+        message = guide.errors_message(issues)
+        copied = args.clipboard and importer.write_clipboard(message)
+        where = "It is in your clipboard" if copied else "Send this to the assistant"
+        print(f"\n{where}, then import its new answer with --force --name {path.parent.name}:\n\n{message}")
+        raise SystemExit(1)
+    print(f"Next:  mimo sheet {path.parent.name}   then   mimo render {path.parent.name}")
+
+
+def cmd_schema(args):
+    import json
+
+    from mimo import guide
+
+    text = json.dumps(guide.json_schema(), indent=2, ensure_ascii=False) + "\n"
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+        print(args.output)
+    else:
+        print(text, end="")
+
+
+def cmd_mcp(args):
+    from mimo import mcp_server
+
+    if args.config:
+        print(mcp_server.config_snippet(args.config))
+        return
+    if sys.stdin.isatty():
+        print("This is an MCP server: an AI app starts it, it is not used by hand.", file=sys.stderr)
+        print("To register it in an app:  mimo mcp --config claude-desktop  (or gemini, cursor ...)", file=sys.stderr)
+    mcp_server.serve()
+
+
+def cmd_studio(args):
+    from mimo import web
+
+    web.serve(args.port, open_browser=not args.no_browser)
+
+
 # ----------------------------------------------------------------------------- parser
 
 
@@ -353,6 +441,32 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--theme", default="pop", help="sheet: theme to draw in (default pop)")
     p.add_argument("--project", help="use the characters/ folder of this project")
     p.add_argument("-o", "--output", help="sheet: output file")
+
+    add("guide", cmd_guide, "print the directing rules and the whole vocabulary, for AI assistants")
+
+    p = add("prompt", cmd_prompt, "a prompt to paste into ChatGPT, Gemini, Claude or any chat assistant")
+    p.add_argument("topic", nargs="?", help="what the video is about")
+    p.add_argument("--language", help="video language (en, fr, es ...)")
+    p.add_argument("--theme", help="chalk, ink, pop or cave")
+    p.add_argument("--seconds", type=int, help="target length")
+    p.add_argument("--cast", help='characters to use, for example "lina and max"')
+    p.add_argument("--copy", action="store_true", help="copy the prompt to the clipboard")
+
+    p = add("import", cmd_import, "save a scene file from an assistant's answer into projects/")
+    p.add_argument("file", nargs="?", help="a file with the answer (default: standard input)")
+    p.add_argument("--clipboard", action="store_true", help="read the answer from the clipboard")
+    p.add_argument("--name", help="project name (default: from the title)")
+    p.add_argument("--force", action="store_true", help="replace the project if it exists")
+
+    p = add("schema", cmd_schema, "print the JSON Schema of the scene file")
+    p.add_argument("-o", "--output", help="write it to a file")
+
+    p = add("mcp", cmd_mcp, "run the MCP server for AI apps (Claude, Gemini CLI, Cursor, VS Code ...)")
+    p.add_argument("--config", choices=MCP_APPS, help="print the configuration for an app instead")
+
+    p = add("studio", cmd_studio, "open Mimo Studio in your browser (for ChatGPT, Gemini and other chat assistants)")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true", help="do not open the browser")
 
     add("themes", cmd_themes, "list themes and decors")
     add("poses", cmd_poses, "list figure poses")

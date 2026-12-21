@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimo Studio</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #1f2430; --dim: #6b7080; --line: #e4e0d6;
+    --accent: #ff6b4a; --accent-ink: #ffffff; --ok: #1f9d63; --warn: #c98a00; --err: #d1443a;
+    --radius: 14px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181d; --panel: #1f2229; --ink: #eef0f4; --dim: #9aa0ad; --line: #2e323b; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 14px 24px;
+    border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header .logo { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+  header .logo span { color: var(--accent); }
+  header .version { color: var(--dim); font-size: 13px; }
+  header nav { margin-left: auto; display: flex; gap: 16px; font-size: 14px; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 58px); }
+  aside { border-right: 1px solid var(--line); padding: 18px 14px; background: var(--panel); }
+  aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 18px 8px 6px; }
+  aside button.item {
+    display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink);
+    padding: 7px 10px; border-radius: 8px; cursor: pointer; font: inherit;
+  }
+  aside button.item small { display: block; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  aside button.item:hover, aside button.item.active { background: var(--bg); }
+  main { padding: 26px 32px 60px; max-width: 1100px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .lead { color: var(--dim); margin: 0 0 22px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px 22px; margin-bottom: 18px;
+  }
+  .card h2 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .step {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-size: 14px;
+  }
+  label { display: block; font-size: 13px; color: var(--dim); margin: 10px 0 4px; }
+  input, select, textarea {
+    width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  textarea.code { font: 13px/1.45 var(--mono); min-height: 420px; white-space: pre; tab-size: 2; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px;
+    padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  button.btn {
+    font: inherit; font-weight: 600; border-radius: 10px; padding: 9px 16px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.btn:disabled { opacity: 0.5; cursor: progress; }
+  a.app {
+    text-decoration: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+    color: var(--ink); font-size: 14px;
+  }
+  a.app:hover { border-color: var(--accent); }
+  .hint { color: var(--dim); font-size: 13px; }
+  .issues { list-style: none; padding: 0; margin: 12px 0 0; }
+  .issues li { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 14px; background: var(--bg); }
+  .issues li b { font-family: var(--mono); font-size: 12px; margin-right: 6px; }
+  .issues li.error { border-left: 4px solid var(--err); }
+  .issues li.warning { border-left: 4px solid var(--warn); }
+  .issues li.ok { border-left: 4px solid var(--ok); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    border: 0; background: none; font: inherit; padding: 9px 14px; cursor: pointer; color: var(--dim);
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .sheet { max-width: 100%; border-radius: 10px; border: 1px solid var(--line); margin-top: 12px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden; margin-top: 12px; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+  video { width: 300px; max-width: 100%; border-radius: 12px; margin-top: 14px; background: #000; display: block; }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: 0; border-top: 1px solid var(--line); order: 2; }
+    .row { grid-template-columns: 1fr; }
+    main { padding: 20px 16px 50px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Mimo <span>Studio</span></div>
+  <div class="version">v{{version}} · runs on this computer</div>
+  <nav>
+    <a href="https://github.com/has6niaina/mimo-studio#readme" target="_blank" rel="noopener">Guide</a>
+    <a href="https://github.com/has6niaina/mimo-studio/blob/main/docs/ai-assistants.md" target="_blank" rel="noopener">AI assistants</a>
+  </nav>
+</header>
+<div class="layout">
+  <aside>
+    <button class="btn primary" style="width:100%" id="new-video">+ New video</button>
+    <h3>Your projects</h3>
+    <div id="list-project"><p class="hint" style="margin:0 10px">None yet.</p></div>
+    <h3>Examples</h3>
+    <div id="list-example"></div>
+  </aside>
+
+  <main>
+    <!-- New video: prompt an assistant, then import its answer -->
+    <section id="view-new">
+      <h1>Make a video with any AI</h1>
+      <p class="lead">Your assistant writes the script and the scene file; Mimo Studio draws, voices and renders it, for free.</p>
+
+      <div class="card">
+        <h2><span class="step">1</span> Describe your video</h2>
+        <label for="topic">Topic, or your own script</label>
+        <textarea id="topic" placeholder="Why is the sky blue? / 5 habits of rich people / paste a script ..."></textarea>
+        <div class="row">
+          <div><label for="language">Video language</label><select id="language"></select></div>
+          <div><label for="theme">Theme</label><select id="theme"></select></div>
+          <div><label for="seconds">Length (seconds)</label><input id="seconds" type="number" min="10" max="120" value="35"></div>
+        </div>
+        <label>Characters (optional)</label>
+        <div class="chips" id="cast"></div>
+        <div class="actions"><button class="btn primary" id="make-prompt">Write the prompt</button></div>
+      </div>
+
+      <div class="card hidden" id="prompt-card">
+        <h2><span class="step">2</span> Give it to your assistant</h2>
+        <p class="hint">Copy the prompt, open any assistant, paste it and send. Every assistant gets the same rules and the same vocabulary.</p>
+        <textarea id="prompt" readonly class="code" style="min-height:160px"></textarea>
+        <div class="actions" id="apps"><button class="btn primary" id="copy-prompt">Copy the prompt</button></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="step">3</span> Paste its answer</h2>
+        <p class="hint">Paste the whole answer: Mimo finds the JSON in it, and fixes comments or trailing commas.</p>
+        <textarea id="answer" placeholder="The assistant's answer, with its ```json block"></textarea>
+        <label for="import-name">Project name (optional; reuse a name to replace that project)</label>
+        <input id="import-name" placeholder="from the title">
+        <div class="actions"><button class="btn primary" id="import">Import</button></div>
+        <ul class="issues" id="import-issues"></ul>
+        <div class="actions hidden" id="import-fix">
+          <button class="btn" id="copy-fix">Copy the fix request</button>
+          <span class="hint">Send it to the assistant, then paste its new answer above with the same project name.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- One project -->
+    <section id="view-project" class="hidden">
+      <h1 id="project-title"></h1>
+      <p class="lead" id="project-sub"></p>
+      <div class="tabs">
+        <button data-tab="scene" class="on">Scene file</button>
+        <button data-tab="preview">Preview</button>
+        <button data-tab="render">Render</button>
+      </div>
+
+      <div data-pane="scene">
+        <textarea id="scene" class="code" spellcheck="false"></textarea>
+        <div class="actions">
+          <button class="btn primary" id="save">Save</button>
+          <button class="btn" id="check">Check (voice and timing)</button>
+          <button class="btn" id="copy-scene">Copy</button>
+          <span class="hint" id="scene-hint"></span>
+        </div>
+        <ul class="issues" id="scene-issues"></ul>
+        <div class="actions hidden" id="scene-fix"><button class="btn" id="copy-scene-fix">Copy the fix request for the assistant</button></div>
+      </div>
+
+      <div data-pane="preview" class="hidden">
+        <p class="hint">One picture per second of video. Look for overlaps, cut-off text and empty moments.</p>
+        <div class="actions">
+          <select id="preview-theme" style="width:auto"></select>
+          <button class="btn primary" id="preview">Make the contact sheet</button>
+        </div>
+        <ul class="issues" id="preview-issues"></ul>
+        <img id="sheet" class="sheet hidden" alt="Contact sheet">
+      </div>
+
+      <div data-pane="render" class="hidden">
+        <p class="hint">Rendering takes about 3 seconds per second of video. The voice needs the internet the first time.</p>
+        <div class="actions">
+          <select id="render-theme" style="width:auto"></select>
+          <button class="btn primary" id="render">Render the video</button>
+        </div>
+        <div class="bar hidden" id="bar"><div></div></div>
+        <p class="hint" id="render-status"></p>
+        <video id="video" class="hidden" controls playsinline></video>
+        <div class="actions hidden" id="download"><a class="app" id="download-link" download>Download the MP4</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { info: null, project: null, cast: new Set(), fix: "" };
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  };
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+async function copy(text, what) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  toast(`${what} copied`);
+}
+
+async function busy(button, work) {
+  button.disabled = true;
+  try { return await work(); } catch (error) { toast(error.message); } finally { button.disabled = false; }
+}
+
+function showIssues(list, issues, okText) {
+  list.replaceChildren();
+  if (!issues.length && okText) issues = [{ level: "ok", where: "", message: okText }];
+  for (const issue of issues) {
+    const li = document.createElement("li");
+    li.className = issue.level;
+    if (issue.where) {
+      const b = document.createElement("b");
+      b.textContent = issue.where;
+      li.appendChild(b);
+    }
+    li.appendChild(document.createTextNode(issue.message));
+    list.appendChild(li);
+  }
+}
+
+function option(select, value, label) {
+  const o = document.createElement("option");
+  o.value = value;
+  o.textContent = label;
+  select.appendChild(o);
+}
+
+// ------------------------------------------------------------------ sidebar and views
+
+async function loadInfo() {
+  state.info = await api("/api/info");
+  for (const kind of ["project", "example"]) {
+    const box = $(`list-${kind}`);
+    const items = state.info.projects.filter((p) => p.kind === kind);
+    if (!items.length) continue;
+    box.replaceChildren();
+    for (const p of items) {
+      const b = document.createElement("button");
+      b.className = "item";
+      b.dataset.project = p.name;
+      b.textContent = p.name;
+      const small = document.createElement("small");
+      small.textContent = p.title || " ";
+      b.appendChild(small);
+      b.onclick = () => openProject(p.name);
+      box.appendChild(b);
+    }
+  }
+  markActive();
+}
+
+function markActive() {
+  document.querySelectorAll("aside button.item").forEach((b) => {
+    b.classList.toggle("active", b.dataset.project === state.project);
+  });
+}
+
+function showView(name) {
+  $("view-new").classList.toggle("hidden", name !== "new");
+  $("view-project").classList.toggle("hidden", name !== "project");
+}
+
+function fillForm() {
+  const info = state.info;
+  for (const l of info.languages) option($("language"), l.code, `${l.name} (${l.code})`);
+  const guess = (navigator.language || "en").split("-")[0];
+  $("language").value = info.languages.some((l) => l.code === guess) ? guess : "en";
+  for (const select of [$("theme"), $("preview-theme"), $("render-theme")]) {
+    if (select !== $("theme")) option(select, "", "Theme of the file");
+    for (const t of info.themes) option(select, t, t);
+  }
+  $("theme").value = "pop";
+  for (const c of info.characters) {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = c.name;
+    chip.title = c.description;
+    chip.onclick = () => {
+      state.cast.has(c.name) ? state.cast.delete(c.name) : state.cast.add(c.name);
+      chip.classList.toggle("on");
+    };
+    $("cast").appendChild(chip);
+  }
+  for (const [name, url] of Object.entries(info.chat_apps)) {
+    const a = document.createElement("a");
+    a.className = "app";
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = `Open ${name}`;
+    $("apps").appendChild(a);
+  }
+}
+
+// ------------------------------------------------------------------ new video
+
+$("new-video").onclick = () => { state.project = null; markActive(); showView("new"); };
+
+$("make-prompt").onclick = (e) => busy(e.target, async () => {
+  const data = await api("/api/prompt", {
+    topic: $("topic").value.trim(), language: $("language").value, theme: $("theme").value,
+    seconds: $("seconds").value, cast: [...state.cast].join(", "),
+  });
+  $("prompt").value = data.prompt;
+  $("prompt-card").classList.remove("hidden");
+  $("prompt-card").scrollIntoView({ behavior: "smooth" });
+});
+
+$("copy-prompt").onclick = () => copy($("prompt").value, "Prompt");
+
+$("import").onclick = (e) => busy(e.target, async () => {
+  const data = await api("/api/import", { text: $("answer").value, name: $("import-name").value.trim() });
+  $("import-name").value = data.project;
+  state.fix = data.fix_message;
+  showIssues($("import-issues"), data.issues, `Saved as ${data.project}. Open it to preview and render.`);
+  $("import-fix").classList.toggle("hidden", !data.fix_message);
+  await loadInfo();
+  if (!data.fix_message) openProject(data.project);
+});
+
+$("copy-fix").onclick = () => copy(state.fix, "Fix request");
+
+// ------------------------------------------------------------------ project
+
+document.querySelectorAll(".tabs button").forEach((tab) => {
+  tab.onclick = () => selectTab(tab.dataset.tab);
+});
+
+function selectTab(name) {
+  document.querySelectorAll(".tabs button").forEach((t) => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll("[data-pane]").forEach((p) => p.classList.toggle("hidden", p.dataset.pane !== name));
+}
+
+async function openProject(name) {
+  const data = await api(`/api/scene?project=${encodeURIComponent(name)}`);
+  state.project = name;
+  markActive();
+  showView("project");
+  selectTab("scene");
+  $("scene").value = data.text;
+  let title = "";
+  try { title = JSON.parse(data.text).title || ""; } catch (_) { /* shown on save */ }
+  $("project-title").textContent = title || name;
+  $("project-sub").textContent = data.example ? `${name} · bundled example (read only)` : name;
+  $("save").disabled = data.example;
+  for (const id of ["scene-issues", "preview-issues"]) $(id).replaceChildren();
+  for (const id of ["scene-fix", "sheet", "video", "download", "bar"]) $(id).classList.add("hidden");
+  $("render-status").textContent = "";
+  $("scene-hint").textContent = "";
+}
+
+$("save").onclick = (e) => busy(e.target, async () => {
+  const data = await api("/api/save", { project: state.project, text: $("scene").value });
+  $("scene").value = data.text;
+  state.fix = data.fix_message;
+  showIssues($("scene-issues"), data.issues, "Saved. No structural errors.");
+  $("scene-fix").classList.toggle("hidden", !data.fix_message);
+});
+
+$("check").onclick = (e) => busy(e.target, async () => {
+  $("scene-hint").textContent = "Making the voice and placing every word ...";
+  const data = await api("/api/check", { project: state.project });
+  $("scene-hint").textContent = "";
+  state.fix = data.fix_message || "";
+  const text = data.ok ? `OK: ${data.duration} s, voice ${data.voice}, ${data.scenes.length} scenes.` : "";
+  showIssues($("scene-issues"), data.issues, text);
+  $("scene-fix").classList.toggle("hidden", data.ok);
+});
+
+$("copy-scene").onclick = () => copy($("scene").value, "Scene file");
+$("copy-scene-fix").onclick = () => copy(state.fix, "Fix request");
+
+$("preview").onclick = (e) => busy(e.target, async () => {
+  $("preview-issues").replaceChildren();
+  try {
+    const data = await api("/api/preview", { project: state.project, theme: $("preview-theme").value });
+    $("sheet").src = data.image;
+    $("sheet").classList.remove("hidden");
+  } catch (error) {
+    showIssues($("preview-issues"), [{ level: "error", where: "", message: error.message }]);
+  }
+});
+
+$("render").onclick = (e) => busy(e.target, async () => {
+  const { job } = await api("/api/render", { project: state.project, theme: $("render-theme").value });
+  $("bar").classList.remove("hidden");
+  $("video").classList.add("hidden");
+  $("download").classList.add("hidden");
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const s = await api(`/api/job?id=${job}`);
+    const share = s.total ? s.done / s.total : 0;
+    $("bar").firstElementChild.style.width = `${Math.round(share * 100)}%`;
+    $("render-status").textContent = s.total ? `Drawing frame ${s.done} of ${s.total}` : "Making the voice ...";
+    if (s.done && s.done === s.total && s.state === "running") $("render-status").textContent = "Mixing the sound ...";
+    if (s.state === "error") { $("render-status").textContent = s.message; break; }
+    if (s.state === "done") {
+      $("render-status").textContent = `Done: ${s.message}.`;
+      $("video").src = s.video;
+      $("download-link").href = s.video;
+      $("video").classList.remove("hidden");
+      $("download").classList.remove("hidden");
+      break;
+    }
+  }
+});
+
+loadInfo().then(fillForm).catch((error) => toast(error.message));
+</script>
+</body>
+</html>

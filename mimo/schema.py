@@ -25,7 +25,7 @@ from mimo.paths import SOUNDS_DIR
 
 TOP_KEYS = {
     "title", "notes", "text", "voice", "language", "rate", "output", "theme", "music", "captions",
-    "end_silence", "transition_sound", "transition", "speaker", "characters", "scenes",
+    "end_silence", "transition_sound", "transition", "speaker", "characters", "scenes", "$schema",
 }  # fmt: skip
 MUSIC_KEYS = {"file", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
