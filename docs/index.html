@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimo Studio: free stick-figure videos</title>
+<meta name="description" content="Tell an idea, pick hand-drawn characters, get a voiced vertical video. Free, open source, made on your own computer.">
+<meta property="og:title" content="Mimo Studio">
+<meta property="og:description" content="Tell an idea, pick hand-drawn characters, get a voiced vertical video. Free and open source.">
+<meta property="og:image" content="https://has6niaina.github.io/mimo-studio/images/characters.jpg">
+<link rel="icon" href="site/mimo.webp">
+<style>
+  @font-face { font-family: "Comic Neue"; src: url("site/ComicNeue-Bold.ttf"); font-weight: 700; font-display: swap; }
+  :root { --paper: #e8ecf4; --sheet: #ffffff; --ink: #1b1f2a; --soft: #4d566b; --red: #d92b45; --yellow: #ffbe2e; --line: #1b1f2a; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1, h2, h3, .button, .cast b, .brand { font-family: "Comic Neue", "Chalkboard SE", "Comic Sans MS", cursive; font-weight: 700; }
+  h1 { font-size: clamp(2.6rem, 6.4vw, 4.6rem); line-height: 1.02; letter-spacing: -.015em; text-wrap: balance; }
+  h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.12; text-wrap: balance; }
+  h2 + p { margin-top: .8rem; }
+  h3 { font-size: 1.3rem; line-height: 1.25; }
+  p { max-width: 58ch; }
+  a { color: inherit; text-underline-offset: .2em; }
+  a:focus-visible, button:focus-visible, video:focus-visible, summary:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+  .brand { font-size: 1.35rem; text-decoration: none; }
+  nav { display: flex; gap: 1.4rem; }
+  .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; padding-block: clamp(1rem, 4vw, 3rem) clamp(3rem, 7vw, 5.5rem); }
+  .hero p { margin-top: 1.4rem; font-size: 1.2rem; color: var(--soft); }
+  [hidden] { display: none !important; }
+  .actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+  .button { display: inline-block; padding: .75rem 1.3rem; border: 3px solid var(--line); border-radius: 14px 18px 13px 19px; background: var(--sheet); font-size: 1.1rem; text-decoration: none; color: var(--ink); }
+  .button.main { background: var(--yellow); }
+  .button:hover { transform: rotate(-1deg); }
+  .note { margin-top: .9rem !important; font-size: .95rem !important; }
+  video { display: block; width: 100%; aspect-ratio: 9 / 16; background: #11141c; border: 3px solid var(--line); border-radius: 20px 24px 19px 26px; }
+  figure { max-width: 320px; width: 100%; justify-self: center; }
+  figcaption { margin-top: .7rem; font-size: .95rem; color: var(--soft); }
+  section { padding-block: clamp(3rem, 7vw, 5.5rem); }
+  .cast { list-style: none; padding: 0; margin-top: 2rem; display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.6rem .4rem; }
+  .cast li { text-align: center; line-height: 1.3; }
+  .cast img { display: block; width: 100%; height: auto; }
+  .cast b { display: block; font-size: 1.15rem; }
+  .cast span { font-size: .875rem; color: var(--soft); }
+  .white { background: var(--sheet); border-block: 3px solid var(--line); }
+  .how { display: grid; grid-template-columns: .7fr 1.3fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+  .how ol { list-style: none; padding: 0; margin-top: 2rem; display: grid; gap: 1.5rem; }
+  .how li p { color: var(--soft); }
+  .shot { display: block; width: 100%; height: auto; margin-top: 2.2rem; border: 3px solid var(--line); border-radius: 14px; }
+  pre { margin-top: 1.4rem; padding: 1.1rem 1.3rem; background: var(--ink); color: #f3f5fa; border-radius: 12px; overflow-x: auto; font: .9rem/1.7 ui-monospace, Menlo, Consolas, monospace; }
+  details { border-top: 2px solid var(--line); padding-block: 1rem; }
+  details:last-of-type { border-bottom: 2px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin-top: .6rem; color: var(--soft); }
+  .two { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .two > *, .how > *, .hero > * { min-width: 0; }
+  footer { padding-block: 2rem 3rem; color: var(--soft); font-size: .95rem; }
+  @media (max-width: 860px) {
+    .hero, .how, .two { grid-template-columns: 1fr; }
+    .how figure { order: 2; }
+    .cast { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 520px) { .cast { grid-template-columns: repeat(2, 1fr); } nav a:first-child { display: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="#top">Mimo Studio</a>
+  <nav><a href="#cast">Characters</a><a href="#install">Install</a><a href="https://github.com/has6niaina/mimo-studio">GitHub</a></nav>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Tell it a story. Get a stick-figure video.</h1>
+      <p>Mimo Studio writes the dialogue, draws the characters, gives each one a voice and adds the captions. You get a vertical video for TikTok, Reels or Shorts.</p>
+      <div class="actions">
+        <a class="button main" href="#install">Install it free</a>
+        <a class="button" id="live" href="https://powered-looked-brake-housewives.trycloudflare.com" hidden>Open my studio</a>
+      </div>
+      <p class="note">Open source, and it runs on your own computer.<span id="live-note" hidden> “Open my studio” is private and asks for an access code.</span></p>
+    </div>
+    <figure>
+      <video controls playsinline preload="none" poster="site/the-diet.jpg" src="site/the-diet.mp4"></video>
+      <figcaption>“The diet”, with Teo and Clara. Turn the sound on.</figcaption>
+    </figure>
+  </div>
+
+  <section class="wrap" id="cast">
+    <h2>Fourteen actors, ready to play</h2>
+    <p>Each one has a voice that fits, 30 poses, and a face that reacts to what is said. You can also add your own drawing.</p>
+    <ul class="cast">
+      <li><img src="site/mimo.webp" alt="Mimo, drawn by hand" width="400" height="400" loading="lazy"><b>Mimo</b><span>Always says hello</span></li>
+      <li><img src="site/rubi.webp" alt="Rubi, drawn by hand" width="400" height="400" loading="lazy"><b>Rubi</b><span>Short fuse</span></li>
+      <li><img src="site/teo.webp" alt="Teo, drawn by hand" width="400" height="400" loading="lazy"><b>Teo</b><span>Thinks it over</span></li>
+      <li><img src="site/violet.webp" alt="Violet, drawn by hand" width="400" height="400" loading="lazy"><b>Violet</b><span>All heart</span></li>
+      <li><img src="site/zak.webp" alt="Zak, drawn by hand" width="400" height="400" loading="lazy"><b>Zak</b><span>Did not see that coming</span></li>
+      <li><img src="site/lina.webp" alt="Lina, drawn by hand" width="400" height="400" loading="lazy"><b>Lina</b><span>The student</span></li>
+      <li><img src="site/kofi.webp" alt="Kofi, drawn by hand" width="400" height="400" loading="lazy"><b>Kofi</b><span>The runner</span></li>
+      <li><img src="site/nana.webp" alt="Nana, drawn by hand" width="400" height="400" loading="lazy"><b>Nana</b><span>Has seen it all</span></li>
+      <li><img src="site/max.webp" alt="Max, drawn by hand" width="400" height="400" loading="lazy"><b>Max</b><span>The boss</span></li>
+      <li><img src="site/clara.webp" alt="Clara, drawn by hand" width="400" height="400" loading="lazy"><b>Clara</b><span>Straight to the point</span></li>
+      <li><img src="site/ines.webp" alt="Ines, drawn by hand" width="400" height="400" loading="lazy"><b>Ines</b><span>Quietly right</span></li>
+      <li><img src="site/tycoon.webp" alt="Mr. Tycoon, drawn by hand" width="400" height="400" loading="lazy"><b>Mr. Tycoon</b><span>Laughs last</span></li>
+      <li><img src="site/noa.webp" alt="Noa, drawn by hand" width="400" height="400" loading="lazy"><b>Noa</b><span>Finds the treasure</span></li>
+      <li><img src="site/maya.webp" alt="Maya, drawn by hand" width="400" height="400" loading="lazy"><b>Maya</b><span>Knows the way</span></li>
+    </ul>
+  </section>
+
+  <section class="white">
+    <div class="wrap how">
+      <figure>
+        <video controls playsinline preload="none" poster="site/never-too-late.jpg" src="site/never-too-late.mp4"></video>
+        <figcaption>“Never too late”, in the pop style.</figcaption>
+      </figure>
+      <div>
+        <h2>It works like a chat</h2>
+        <ol>
+          <li><h3>Choose who plays</h3><p>Pick up to four characters, or let the AI cast the story.</p></li>
+          <li><h3>Say what happens</h3><p>One sentence is enough: “A little explorer finds a treasure map and asks his very serious boss for help.”</p></li>
+          <li><h3>Watch it, then ask for changes</h3><p>“Make the ending funnier.” “Replace Max with Clara.” The new version arrives in the same conversation.</p></li>
+        </ol>
+        <img class="shot" src="images/chat.jpg" alt="The chat of Mimo Studio, with the characters to choose from and a message box" width="1211" height="908" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap two" id="install">
+    <div>
+      <h2>Install it</h2>
+      <p>You need Python 3.9 or newer, ffmpeg and git. On a Mac:</p>
+<pre><code>brew install python ffmpeg git
+git clone https://github.com/has6niaina/mimo-studio.git
+cd mimo-studio
+python3 install.py
+.venv/bin/mimo studio</code></pre>
+      <p style="margin-top:1rem">Windows and Linux steps are in the <a href="https://github.com/has6niaina/mimo-studio#install">README</a>.</p>
+    </div>
+    <div>
+      <h2>Good to know</h2>
+      <div style="margin-top:1.4rem">
+        <details><summary>Is it really free?</summary><p>Yes. The code is open source (MIT), and it works with a free AI, either online or on your own computer. You can also connect a Claude plan or a Gemini key you already have.</p></details>
+        <details><summary>Which languages does it speak?</summary><p>More than 25, including English, French, Spanish, Portuguese, Arabic, Hindi, Chinese and Japanese. Write your idea in your language.</p></details>
+        <details><summary>How long does a video take?</summary><p>About five minutes for 30 seconds of video with the local AI on a MacBook with an M2 chip.</p></details>
+        <details><summary>Can I earn money with the videos?</summary><p>The code allows it. The free voices come from Microsoft Edge’s speech service, which is not an official API, so check its terms before you use them on a paid channel.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Mimo Studio is made by <a href="https://github.com/has6niaina">has6niaina</a>. <a href="https://github.com/has6niaina/mimo-studio/blob/main/LICENSE">MIT license</a>, <a href="https://github.com/has6niaina/mimo-studio/blob/main/CREDITS.md">credits</a>.</footer>
+
+<script>
+  // The live studio runs on a personal computer: show its button only while it answers.
+  const live = document.getElementById("live");
+  fetch(live.href, { mode: "no-cors", signal: AbortSignal.timeout(8000) })
+    .then(() => { live.hidden = false; document.getElementById("live-note").hidden = false; })
+    .catch(() => {});
+</script>
+</body>
+</html>

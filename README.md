@@ -1,5 +1,7 @@
 # Mimo Studio
 
+**[See it in action: has6niaina.github.io/mimo-studio](https://has6niaina.github.io/mimo-studio/)**
+
 **Free stick-figure explainer videos for TikTok, Reels and Shorts, made on your own computer.**
 
 You write a short script and a `scene.json` that says what happens on which word. Mimo draws the animation, reads
@@ -15,14 +17,14 @@ the text with a free neural voice, adds word-by-word captions and sound effects,
 - **25+ languages with default voices**, and every one of the 300+ Edge TTS voices: English, Spanish, French,
   Portuguese, German, Arabic, Hindi, Chinese, Japanese, Russian ... Captions follow each language's rules,
   including right-to-left scripts.
-- **Expressive characters**: shirt, shorts, shoes, gloves, brows, cheeks, tears, an open mouth that follows the
+- **Expressive characters**: hand-drawn doodles with signs for each emotion, brows, cheeks, tears, an open mouth that follows the
   voice (lip sync), automatic blinking and breathing.
-- **Rich animation**: 26 poses and custom ones; walk, run, jump, dance, celebrate, fall and get up, nod, bow, wave,
+- **Rich animation**: 30 poses and custom ones; walk, run, jump, dance, celebrate, fall and get up, nod, bow, wave,
   reach for objects, carry them, walk along a chart or up a mountain; emotes (`!`, `?`, idea, heart, zzz ...) and
   easings (back, elastic, bounce ...).
 - **27 animated objects** with effects (pulse, spin, wiggle, float, bounce, follow a path): charts, coins,
   counters, speech bubbles, clocks, flags, stairs ...
-- **Your own characters**: a cast of 9 ready to use, characters described in a few lines of JSON (hair, hats,
+- **Your own characters**: a cast of 14 ready to use, characters described in a few lines of JSON (hair, hats,
   outfits, glasses, skin, proportions), or drawn by you as pictures, from a single head to a full cut-out puppet.
   Every pose and move works with every character.
 - **Effects and camera**: confetti, sparkles, money, hearts, dust; camera zoom, shake, punch and follow; scene
