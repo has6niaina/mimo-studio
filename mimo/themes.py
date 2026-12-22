@@ -4,7 +4,8 @@
 * ``ink``: minimal black ink on white paper with a red accent and a big expressive head;
 * ``pop``: flat colour illustration with seven scene decors (the default);
 * ``cave``: prehistoric cave with a campfire and a caveman;
-* ``cinema``: painted, film-like sets with light, fog and grain (in :mod:`mimo.cinema`).
+* ``cinema``: painted, film-like sets with light, fog and grain (in :mod:`mimo.cinema`);
+* ``stroll``: flat drawn places that scroll past the walking characters (in :mod:`mimo.stroll`).
 
 The background is static and drawn in screen space. The ground and decor are drawn in world
 space, so they follow the camera.
@@ -55,6 +56,7 @@ class Theme:
     head_fill = (10, 10, 12)
     look: dict = {}
     decors: tuple = ()
+    scrolls = False  # True when the place moves past the characters ("travel", "light" and "shot" of a scene)
 
     def background(self):
         """Full-frame background image at supersampled size, or None for a plain colour."""
@@ -67,6 +69,12 @@ class Theme:
     def with_picture(self, path, move: str = ""):
         """This theme in front of a picture. Only ``cinema`` uses one."""
         return self
+
+    def stage(self, img, scene, t: float):
+        """A place that depends on the scene (its camera, its light, how far it has moved), under everything else."""
+
+    def pass_by(self, img, scene, t: float):
+        """What passes in front of the characters."""
 
     def behind(self, img, actors, camera):
         """Drawn just before the actors."""
@@ -96,6 +104,9 @@ class Theme:
     def shadow_color(self):
         """Colour of the flat shadow under characters that have one."""
         return tuple(int(0.45 * c) for c in self.stroke["dim"])
+
+    def shadow(self, scene, t: float):
+        return self.shadow_color
 
     @property
     def head_k(self):
@@ -455,7 +466,7 @@ class Pop(Theme):
     _variants: dict = {}
 
     def variant(self, decor):
-        decor = decor or "mountains"
+        decor = SCROLLING.get(decor, decor) or "mountains"
         if decor not in BACKDROPS:
             raise SystemExit(unknown_decor(decor))
         if decor not in Pop._variants:
@@ -654,7 +665,10 @@ class Cave(Theme):
             pen.poly_fill(flame, col)
 
 
-THEMES = {"chalk": Theme(), "ink": Ink(), "pop": Pop(), "cave": Cave()}  # plus "cinema", see mimo/cinema.py
+# The places of the stroll theme, and the closest decor of the other themes.
+SCROLLING = {"street": "city", "station": "city", "forest": "mountains", "seaside": "beach", "hall": "office"}
+
+THEMES = {"chalk": Theme(), "ink": Ink(), "pop": Pop(), "cave": Cave()}  # plus "cinema" and "stroll", see below
 
 # Short codes used by earlier versions of Mimo Studio.
 ALIASES = {"a1": "chalk", "b1": "ink", "a2": "pop", "a3": "cave"}
@@ -666,7 +680,17 @@ DECOR_ALIASES = {
     "chambre": "bedroom",
     "plage": "beach",
     "nuit": "night",
+    "rue": "street",
+    "gare": "station",
+    "foret": "forest",
+    "bord_de_mer": "seaside",
+    "couloir": "hall",
 }
+
+
+def decor_names() -> list[str]:
+    """Every decor a scene can ask for: each theme draws the closest one it has."""
+    return [*BACKDROPS, *SCROLLING]
 
 
 def canonical(name):
@@ -674,9 +698,9 @@ def canonical(name):
 
 
 def unknown_decor(name):
-    close = difflib.get_close_matches(name, list(BACKDROPS), n=1)
+    close = difflib.get_close_matches(name, decor_names(), n=1)
     hint = f" Did you mean {close[0]!r}?" if close else ""
-    return f"unknown decor {name!r}.{hint} Decors (pop theme): {', '.join(BACKDROPS)}"
+    return f"unknown decor {name!r}.{hint} Decors: {', '.join(decor_names())}"
 
 
 def get(name):
@@ -689,4 +713,4 @@ def get(name):
     return THEMES[key]
 
 
-from mimo import cinema  # noqa: E402, F401 - registers the "cinema" theme
+from mimo import cinema, stroll  # noqa: E402, F401 - they register the "cinema" and "stroll" themes

@@ -101,6 +101,8 @@ POSES = {
     "cry": dict(
         a1=1.45, e1=2.2, a2=-0.2, e2=0.3, look=-0.3, mouth=-0.9, open=0.35, eyes="closed", tears=1.0, hand1="fist"
     ),
+    "phone": dict(a1=0.72, e1=1.3, a2=-0.12, look=-0.7, mouth=0.05, turn=0.4),
+    "phone_worried": dict(a1=0.72, e1=1.3, a2=-0.12, look=-0.6, mouth=-0.7, brow=0.9, turn=0.4),
     "present": dict(a1=1.25, e1=-0.3, a2=-0.2, lean=-0.05, mouth=0.7, look=0.1, hand1="open"),
     "arms_crossed": dict(
         a1=0.2, e1=-1.8, a2=-0.15, e2=1.85, lean=-0.05, mouth=0.1, brow=-0.3, hand1="fist", hand2="fist"

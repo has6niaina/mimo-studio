@@ -16,7 +16,7 @@ from __future__ import annotations
 import inspect
 import json
 
-from mimo import characters, easing, effects, languages, poses, props, schema, themes
+from mimo import characters, easing, effects, languages, poses, props, schema, stroll, themes
 from mimo.music import MOODS
 
 WORKFLOW = """\
@@ -45,6 +45,11 @@ Directing rules
 - In the pop theme, change decor when the idea changes; "studio" (plain background) suits charts and numbers.
 - The cinema theme suits stories, suspense and emotion: few objects, expressive poses
   that fit the mood, actors of size 190 to 230, slow camera zooms.
+- The stroll theme suits everyday stories, thoughts and advice: flat drawn places that scroll past while the
+  characters walk. "travel": "walk" for most scenes (they walk on the spot: no walk action, no object on the floor),
+  "still" when they stop to talk, sit or jump. "light" goes with the mood ("cool", "warm", "night"); change it once, on
+  the word where the story turns, with {"who": "fx", "do": "light", "light": "warm"}. "shot": "close" shows the face
+  of one actor for a strong feeling: use it for one short scene in the middle, never the first or the last.
 - Make the actors act what is said: an emote on the key word, celebrate for a win, fall then get_up for a setback,
   dance for joy, nod or headshake for yes and no, point at what matters.
 - When characters talk, write "dialogue" instead of "text": a list of {"who", "text"} in the order of the video, where
@@ -178,7 +183,7 @@ def reference() -> str:
             cast.append(f"  {name}: {characters.find(name).description}")
         except characters.CharacterError:
             continue
-    pop_decors = ", ".join(themes.BACKDROPS)
+    pop_decors, places = ", ".join(themes.BACKDROPS), ", ".join(stroll.SETS)
     lang_codes = ", ".join(f"{c} ({lang.name})" for c, lang in languages.LANGUAGES.items())
     parts = [
         "Scene file reference",
@@ -187,8 +192,9 @@ def reference() -> str:
         ' ("+10%"), theme, title, speaker,'
         " character (who plays actors without one), transition, end_silence, music {mood, volume}"
         " or {file, volume}, captions {y, size, highlight, max_width}, characters (inline), scenes (a list).",
-        "Scene: start (anchor), decor (pop, cinema), backdrop (cinema), ground (y, default 1250), camera {zoom,"
-        " center}, actors {name: actor}, objects {name: object}, actions [action], transition.",
+        "Scene: start (anchor), decor (pop, cinema, stroll), backdrop (cinema), travel, light and shot (stroll),"
+        " ground (y, default 1250), camera {zoom, center}, actors {name: actor}, objects {name: object},"
+        " actions [action], transition.",
         "Actor: character, x, facing (1 or -1), pose, size (default 150), ground, hidden, speaks, idle, blink.",
         "Object: type, x, y, angle, scale, front (true: in front of actors), plus the parameters of its type.",
         'Action: at (anchor), who (an actor, an object, "camera" or "fx"), do, then its parameters; any action takes'
@@ -197,6 +203,10 @@ def reference() -> str:
         f"Themes: {', '.join(themes.THEMES)}. Decors (pop and cinema): {pop_decors}.",
         'Cinema theme: give each scene a "backdrop", one English sentence describing the place, its light and its mood'
         " (no people, no text in it), and the closest decor as a fallback; reuse the same sentence for the same place.",
+        f"Stroll theme: decors {places}; "
+        + "; ".join(f"{key} {', '.join(options)}" for key, options in schema.SCENE_CHOICES.items())
+        + ". Something held in the hand: an object with an attach action, for example a phone with the pose phone or"
+        ' phone_worried, and the effect "alerts" for the notifications.',
         f"Music moods: {', '.join(MOODS)}.",
         'Characters (actor "character"; without one, the actor is played by the top-level "character", by default'
         f" {characters.default_name()}):",
@@ -210,7 +220,8 @@ def reference() -> str:
         *_table(OBJECT_ACTIONS, schema.OBJECT_ACTIONS),
         'Camera actions (who: "camera"):',
         *_table(CAMERA_ACTIONS, schema.CAMERA_ACTIONS),
-        f'Effects (who: "fx", do: the kind; x and y, or actor; count, duration): {", ".join(effects.PARTICLES)}.',
+        f'Effects (who: "fx", do: the kind; x and y, or actor; count, duration): {", ".join(effects.PARTICLES)};'
+        " light (stroll theme): light, the new one.",
         f"Emotes: {', '.join(effects.EMOTES)}.",
         f'Easings ("ease"): {", ".join(easing.EASINGS)}.',
         f"Scene transitions: {', '.join(sorted(schema.TRANSITIONS))}.",
@@ -302,6 +313,7 @@ def json_schema() -> dict:
         "offset": point,
         "color": {"enum": sorted(schema.COLORS)},
         "direction": {"enum": ["back", "forward"]},
+        "light": {"enum": list(schema.SCENE_CHOICES["light"])},
     }
     action = {
         "type": "object",
@@ -342,8 +354,9 @@ def json_schema() -> dict:
         "type": "object",
         "properties": {
             "start": anchor,
-            "decor": {"enum": [*themes.BACKDROPS, None]},
+            "decor": {"enum": [*themes.decor_names(), None]},
             "backdrop": {"type": "string", "description": "cinema theme: the place in words, or an image file."},
+            **{key: {"enum": list(options)} for key, options in schema.SCENE_CHOICES.items()},
             "ground": {"type": ["number", "boolean"]},
             "camera": {
                 "type": "object",

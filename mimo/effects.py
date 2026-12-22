@@ -12,7 +12,7 @@ import random
 from mimo.easing import clamp01, ease_back, ease_in
 from mimo.pen import circle, rotate
 
-PARTICLES = ("confetti", "sparkles", "dust", "hearts", "coins", "money", "dizzy")
+PARTICLES = ("confetti", "sparkles", "dust", "hearts", "coins", "money", "dizzy", "alerts")
 EMOTES = ("!", "?", "heart", "idea", "sweat", "anger", "zzz", "music", "dizzy")
 
 # Default duration and particle count of each effect.
@@ -24,6 +24,7 @@ PARTICLE_DEFAULTS = dict(
     coins=(1.8, 10),
     money=(2.4, 12),
     dizzy=(1.6, 3),
+    alerts=(3.0, 6),
 )
 
 
@@ -49,8 +50,32 @@ def _star(cx, cy, r, points=4, inner=0.38, angle=0.0):
 # ----------------------------------------------------------------------------- particles
 
 
-def draw_particles(pen, kind, age, duration, x, y, count, seed, palette, ink):
-    """Draw particle effect ``kind`` at ``age`` seconds after it started, centred on (x, y)."""
+# Where the notifications appear around a screen: (angle in degrees, distance), the closest ones first.
+_AROUND = ((-60, 125), (-18, 165), (24, 185), (68, 160), (-92, 205), (4, 262), (46, 268), (-42, 235), (-70, 300))
+
+
+def _alert(pen, shape, x, y, r, age, red, paper):
+    """One notification: a dot with a ring, a triangle or an empty speech bubble."""
+    if r < 1.5:
+        return
+    if shape == 0:
+        pen.dot(x, y, r, red)
+        k = (age * 1.1) % 1
+        pen.line(circle(x, y, r * (1.25 + 0.6 * k)), max(1.2, r * 0.09 * (1 - k)), red, wob=False)
+    elif shape == 1:
+        pen.poly_fill(_star(x, y, r * 1.15, points=3, inner=0.5, angle=age * 0.8), red)
+    else:
+        pen.poly_fill(circle(x, y, r * 1.25, ry=r * 0.95), red)
+        pen.poly_fill([(x - r * 0.8, y + r * 0.3), (x - r * 1.1, y + r * 1.5), (x + r * 0.1, y + r * 0.8)], red)
+        for k in (-0.5, 0, 0.5):
+            pen.dot(x + k * r, y, r * 0.13, paper)
+
+
+def draw_particles(pen, kind, age, duration, x, y, count, seed, palette, ink, spots=None, k=1.0):
+    """Draw particle effect ``kind`` at ``age`` seconds after it started, centred on (x, y).
+
+    The notifications can be given their own ``spots`` and size ``k``.
+    """
     if age < 0 or age > duration:
         return
     rng = random.Random(seed)
@@ -68,6 +93,17 @@ def draw_particles(pen, kind, age, duration, x, y, count, seed, palette, ink):
             w, h = rng.uniform(9, 15) * fade, rng.uniform(5, 8) * fade
             rect = [(px - w, py - h), (px + w, py - h), (px + w, py + h), (px - w, py + h)]
             pen.poly_fill(rotate(rect, px, py, spin), rng.choice(colours))
+    elif kind == "alerts":  # notifications that pop up one after another
+        for i in range(count):
+            life = age - i * 0.09
+            angle, far = _AROUND[i % len(_AROUND)]
+            a, far = math.radians(angle) + 0.08 * math.sin(age * 2 + i), far + 40 * (i // len(_AROUND))
+            px, py = x + math.cos(a) * far, y - 30 + math.sin(a) * far + 6 * math.sin(age * 3 + i * 2)
+            if spots:
+                px, py = spots[i % len(spots)]
+                py += 12 * k * math.sin(age * 2.4 + i * 1.7)
+            r = (24, 16, 20)[i % 3] * k * ease_back(clamp01(life / 0.35)) * fade
+            _alert(pen, i % 3, px, py, r, max(0.0, life), palette.get("red", ink), palette.get("bg", (255, 255, 255)))
     elif kind == "sparkles":
         for _ in range(count):
             delay = rng.uniform(0, 0.5 * duration)

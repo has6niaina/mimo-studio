@@ -409,7 +409,7 @@ def _parser() -> argparse.ArgumentParser:
     def scene_arg(p, theme=True):
         p.add_argument("scene", help="scene.json, its folder, or a project name in projects/")
         if theme:
-            p.add_argument("--theme", help="render with another theme (chalk, ink, pop, cave, cinema)")
+            p.add_argument("--theme", help="render with another theme (chalk, ink, pop, cave, cinema, stroll)")
 
     p = add("render", cmd_render, "render the final MP4")
     scene_arg(p)
@@ -438,7 +438,7 @@ def _parser() -> argparse.ArgumentParser:
     p = add("new", cmd_new, "create a new project from a template")
     p.add_argument("name", help="folder name inside projects/")
     p.add_argument("--language", default=None, help="language code (en, fr, es ...)")
-    p.add_argument("--theme", default="pop", help="chalk, ink, pop, cave or cinema (default pop)")
+    p.add_argument("--theme", default="pop", help="chalk, ink, pop, cave, cinema or stroll (default pop)")
 
     p = add("upgrade", cmd_upgrade, "rewrite an older French-key scene file with English keys")
     scene_arg(p, theme=False)

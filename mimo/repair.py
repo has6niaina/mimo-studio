@@ -11,7 +11,7 @@ import copy
 import difflib
 import re
 
-from mimo import characters, effects, poses, props, schema, themes
+from mimo import characters, effects, poses, props, schema, stroll, themes
 from mimo.easing import EASINGS
 from mimo.music import MOODS
 from mimo.paths import SOUNDS_DIR
@@ -20,6 +20,7 @@ from mimo.timing import AnchorError, Clock, plain
 _EMOJI = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\ufe0f\u200d]")
 _STAGE = re.compile(r"\s*(\[[^\]]*\]|\*[^*]*\*)\s*")
 _ANCHOR = re.compile(r"^((?:end|fin):)?(.*?)((?:#\d+)?\s*(?:[+-]\s*\d+(?:\.\d+)?)?)$")
+MIN_SCENE = 1.2  # seconds: a shorter scene is only a flash
 MAX_SETS = 3  # painted places per video: each one takes time, and a short video needs no more
 NUMBERS = ("x", "y", "size", "ground", "angle", "scale", "duration", "speed", "height", "hold", "volume", "zoom", "arc",
            "strength", "count")  # fmt: skip
@@ -109,7 +110,9 @@ def structure(
         del spec["rate"]
     cinema = spec.get("theme") == "cinema"
     music = spec.get("music") if isinstance(spec.get("music"), dict) else {}
-    mood = _near(music.get("mood", ""), MOODS) or ("suspense" if cinema else "happy")
+    mood = _near(music.get("mood", ""), MOODS) or {"cinema": "suspense", "stroll": "calm"}.get(
+        spec.get("theme"), "happy"
+    )
     spec["music"] = {"mood": mood}
     known = set(characters.builtin_names())
     allowed = [c for c in cast or [] if c in known] or sorted(known)
@@ -124,7 +127,9 @@ def structure(
         return roles[name]
 
     scenes = [s for s in spec.get("scenes") or [] if isinstance(s, dict)]
-    spec["scenes"] = [_scene(s, i, character_of, cinema, folder) for i, s in enumerate(scenes)]
+    spec["scenes"] = [_scene(s, i, character_of, spec.get("theme"), folder) for i, s in enumerate(scenes)]
+    if spec.get("theme") == "stroll":
+        _stroll(spec["scenes"])
     if nobody:
         for scene in spec["scenes"]:
             scene["actors"] = {}
@@ -195,10 +200,13 @@ def _dialogue(spec: dict, roles: dict) -> None:
             actor.pop("speaks", None)
 
 
-def _scene(scene: dict, index: int, character_of, cinema: bool, folder) -> dict:
+def _scene(scene: dict, index: int, character_of, theme: str | None, folder) -> dict:
+    cinema, tall = theme == "cinema", theme in ("cinema", "stroll")
     scene = _keys(scene, schema.SCENE_KEYS)
+    for name, options in schema.SCENE_CHOICES.items():
+        _choice(scene, name, options)
     scene.pop("ground", None)
-    _choice(scene, "decor", themes.BACKDROPS)
+    _choice(scene, "decor", themes.decor_names())
     _choice(scene, "transition", schema.TRANSITIONS)
     if not cinema or not isinstance(scene.get("backdrop"), str) or not scene["backdrop"].strip():
         scene.pop("backdrop", None)
@@ -225,8 +233,8 @@ def _scene(scene: dict, index: int, character_of, cinema: bool, folder) -> dict:
         _pose(actor)
         if actor.get("facing") not in (1, -1, None):
             actor["facing"] = -1 if str(actor["facing"]).lower() in ("left", "gauche", "-1", "-1.0") else 1
-        low, high = (170, 235) if cinema else (110, 210)
-        actor.setdefault("size", 205 if cinema else 160)
+        low, high = (170, 235) if tall else (110, 210)
+        actor.setdefault("size", 205 if tall else 160)
         _clamp(actor, "size", low, high)
         _clamp(actor, "x", -160, 1240)
         actors[name] = actor
@@ -258,6 +266,40 @@ def _scene(scene: dict, index: int, character_of, cinema: bool, folder) -> dict:
     if index == 0:
         scene["start"] = 0
     return scene
+
+
+def _stroll(scenes: list) -> None:
+    """Scenes of the stroll theme: a place, a way of moving that suits the actions, and few close shots."""
+    decor, legs = "street", {"fall", "get_up", "dance", "bow", "hop", "jump", "celebrate"}
+    for i, scene in enumerate(scenes):
+        decor = scene["decor"] = scene.get("decor") or decor
+        actors, moves = scene["actors"], [a for a in scene["actions"] if a["who"] in scene["actors"]]
+        if scene.get("shot") == "close" and (not actors or i in (0, len(scenes) - 1)
+                                             or scenes[i - 1].get("shot") == "close"):  # fmt: skip
+            del scene["shot"]
+        seated = {"sit", "crouch", "sleep"} & {str(x.get("pose")) for x in (*actors.values(), *moves)}
+        if seated or any(a["do"] in legs for a in moves) or not actors:
+            scene["travel"] = "still"
+        elif not scene.get("travel") or (len(actors) == 1 and scene.get("shot") != "close"):
+            goes = any(a["do"] in ("walk", "run") for a in moves)  # alone, it walks rather than wait
+            scene["travel"] = "still" if goes else "run" if scene.get("travel") == "run" else "walk"
+        elif i and scenes[i - 1]["travel"] == "still" and scene.get("shot") != "close":
+            scene["travel"] = "walk"  # they do not stand still for two scenes
+        if len(actors) == 2:
+            a, b = sorted(actors.values(), key=lambda actor: actor.get("x", 540))
+            if b.get("x", 540) - a.get("x", 540) < 380:  # room for the arms
+                a["x"], b["x"] = 330, 750
+        if scene["travel"] == "still":
+            continue
+        scene["actions"] = [a for a in scene["actions"] if a not in moves or a["do"] not in ("walk", "run", "face")]
+        for actor in actors.values():
+            actor["x"] = max(200, min(880, actor.get("x", 480 if len(actors) == 1 else 540)))
+            actor.pop("facing", None)
+        _spread(actors)
+    turns = any(a["do"] == "light" for scene in scenes for a in scene["actions"])
+    if len(scenes) > 1 and not turns and {scene.get("light") or "cool" for scene in scenes} == {"cool"}:
+        last = scenes[-1]
+        last["actions"].insert(0, {"at": last.get("start", 0), "who": "fx", "do": "light", "light": "warm"})
 
 
 def _point(value) -> bool:
@@ -302,6 +344,10 @@ def _action(action: dict, actors: dict, objects: dict, folder) -> dict | None:
         return None
     _choice(action, "ease", EASINGS)
     _choice(action, "color", schema.COLORS)
+    if do == "light":
+        _choice(action, "light", stroll.LIGHTS)
+        if "light" not in action:
+            return None
     if do == "emote":
         action["emote"] = _near(action.get("emote", "!"), effects.EMOTES) or "!"
     _clamp(action, "duration", 0.1, 12)
@@ -365,15 +411,30 @@ def anchors(spec: dict, words: list[dict], duration: float) -> dict:
                 return candidate, t
         return None
 
+    def exact(anchor, t: float, after: float):
+        """``anchor`` written so that the film, which looks for it from ``after`` on, finds the same moment."""
+        if isinstance(anchor, str):
+            for name in (anchor, *(f"{anchor}#{n}" for n in range(2, 7))):
+                try:
+                    if abs(clock(name, after=after) - t) < 0.01:
+                        return name
+                except (AnchorError, ValueError):
+                    break
+        return round(t, 2)
+
     scenes, starts, at = spec["scenes"], [], 0.0
     for i, scene in enumerate(scenes):
-        found = resolve(scene.get("start"), at + 0.4, duration - 0.8) if i else (0, 0.0)
+        found = resolve(scene.get("start"), at + MIN_SCENE, duration - 0.8) if i else (0, 0.0)
         if not found:  # share what is left between the remaining scenes
             t = at + (duration - at) / (len(scenes) - i + 1)
             found = (round(t, 2), t)
-        scene["start"], at = found
+        scene["start"], at = exact(*found, at + 0.01 if i else 0.0), found[1]
         starts.append(at)
     for scene, start, end in zip(scenes, starts, [*starts[1:], duration]):
+        if scene.get("shot") == "close":  # the face of the one who speaks: the first actor is the one shown
+            lines = [w.get("who") for w in words if start - 0.05 <= w["start"] < end]
+            order = sorted(scene["actors"], key=lambda name: -lines.count(name))
+            scene["actors"] = {name: scene["actors"][name] for name in order}
         kept = []
         for action in scene["actions"]:
             found = resolve(action.get("at", start), start, end)

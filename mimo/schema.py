@@ -17,7 +17,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from mimo import characters, effects, fonts, languages, poses, props, themes
+from mimo import characters, effects, fonts, languages, poses, props, stroll, themes
 from mimo.easing import EASINGS
 from mimo.music import MOODS
 from mimo.paths import SOUNDS_DIR
@@ -32,7 +32,10 @@ TOP_KEYS = {
 LINE_KEYS = {"who", "text"}
 MUSIC_KEYS = {"file", "mood", "volume"}
 CAPTION_KEYS = {"y", "size", "highlight", "enabled", "max_width"}
-SCENE_KEYS = {"start", "decor", "backdrop", "ground", "camera", "actors", "objects", "actions", "transition"}
+SCENE_KEYS = {
+    "start", "decor", "backdrop", "ground", "camera", "actors", "objects", "actions", "transition", "travel", "light",
+    "shot",
+}  # fmt: skip
 CAMERA_KEYS = {"zoom", "center"}
 ACTOR_KEYS = {"x", "facing", "pose", "size", "ground", "hidden", "speaks", "idle", "blink", "character"}
 OBJECT_KEYS = {"type", "x", "y", "angle", "scale", "front"}
@@ -40,7 +43,7 @@ ACTION_KEYS = {
     "at", "who", "do", "duration", "to", "path", "reverse", "speed", "backwards", "smooth", "pose", "hold",
     "value", "facing", "height", "target", "arm", "from", "format", "decimal_comma", "text", "color", "actor",
     "limb", "offset", "sound", "sound_at", "volume", "zoom", "center", "arc", "angle", "scale", "strength",
-    "ground", "ease", "emote", "count", "turns", "direction", "blend", "x", "y",
+    "ground", "ease", "emote", "count", "turns", "direction", "blend", "x", "y", "light",
 }  # fmt: skip
 
 ACTOR_ACTIONS = {
@@ -52,7 +55,9 @@ OBJECT_ACTIONS = {
     "attach", "detach", "show", "hide", "pulse", "spin", "wiggle", "float", "bounce", "follow",
 }  # fmt: skip
 CAMERA_ACTIONS = {"zoom", "shake", "follow", "punch"}
-FX_ACTIONS = set(effects.PARTICLES)
+FX_ACTIONS = {*effects.PARTICLES, "light"}
+# Only the stroll theme uses them: what the characters do while the place moves, the light and the framing.
+SCENE_CHOICES = {"travel": tuple(stroll.SPEEDS), "light": tuple(stroll.LIGHTS), "shot": ("wide", "close")}
 TRANSITIONS = {"cut", "fade", "wipe", "slide", "zoom", "circle"}
 LIMBS = {
     "head", "neck", "shoulder", "hip", "elbow1", "elbow2", "hand1", "hand2", "knee1", "knee2", "foot1", "foot2",
@@ -274,6 +279,10 @@ class _Checker:
             names = ", ".join(sorted(TRANSITIONS))
             self.error(where, f"unknown transition {kind!r}.{_suggest(kind, TRANSITIONS)} Transitions: {names}")
 
+    def check_choice(self, where, key, value, options):
+        if value is not None and value not in options:
+            self.error(where, f"unknown {key} {value!r}.{_suggest(value, options)} Possible: {', '.join(options)}")
+
     def check_music(self, music):
         if music is None:
             return
@@ -316,8 +325,10 @@ class _Checker:
             return
         self.check_transition(where + ".transition", scene.get("transition"))
         decor = scene.get("decor")
-        if decor and decor not in themes.BACKDROPS:
+        if decor and decor not in themes.decor_names():
             self.error(where, themes.unknown_decor(decor))
+        for key, options in SCENE_CHOICES.items():
+            self.check_choice(where, key, scene.get(key), options)
         backdrop = scene.get("backdrop")
         if backdrop is not None and (not isinstance(backdrop, str) or not backdrop.strip()):
             self.error(where, '"backdrop" must be a short description of the place, or an image file name')
@@ -410,6 +421,8 @@ class _Checker:
                 where,
                 f"unknown ease {action['ease']!r}.{_suggest(action['ease'], EASINGS)} Eases: {', '.join(EASINGS)}",
             )
+        if do == "light":
+            self.check_choice(where, "light", action.get("light", ""), SCENE_CHOICES["light"])
         if do == "emote" and action.get("emote", "!") not in effects.EMOTES:
             emote = action.get("emote")
             self.error(

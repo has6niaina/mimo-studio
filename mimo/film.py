@@ -118,6 +118,8 @@ class Film:
             if picture:
                 moves = list(cinema.MOVES)
                 scene.theme = scene.theme.with_picture(picture, "" if scene.actors else moves[i % len(moves)])
+            if self.scenes:
+                scene.follow(self.scenes[-1])
             self.scenes.append(scene)
             previous = scene.start
 

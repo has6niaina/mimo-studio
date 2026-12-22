@@ -40,7 +40,7 @@ The voice is only synthesised again when the text, voice or rate changes, so che
 | `language` | `en`, `fr`, `es`, `pt`, `de`, `ar`, `hi`, `zh`, `ja` ... (see [languages.md](languages.md)) | from the voice, else `config.json` |
 | `voice` | an Edge TTS voice (`"es-MX-JorgeNeural"`), or `"male"` / `"female"` for the language default | `"male"` |
 | `rate` | speaking speed, `"+10%"` is faster | `"+0%"` |
-| `theme` | `cinema`, `chalk`, `ink`, `pop` or `cave` | `config.json` |
+| `theme` | `cinema`, `stroll`, `chalk`, `ink`, `pop` or `cave` | `config.json` |
 | `output` | file name of the video | folder name + `.mp4` |
 | `music` | `{"mood": "suspense"}` (or `calm`, `happy`, `epic`: made by Mimo), or `{"file": "music.mp3"}` relative to the scene file, looped and faded out; `volume` is optional | none |
 | `captions` | `y` (baseline), `size`, `highlight` (colour the spoken word), `enabled`, `max_width` (pixels per line) | as shown |
@@ -97,6 +97,8 @@ TikTok, Reels and Shorts draw their buttons over the bottom of the screen.
 | `ink` | minimal black ink on white paper, red accent, big expressive head, quiet grey captions |
 | `pop` | flat colour illustration; figure with a red beanie and a yellow T-shirt (default) |
 | `cave` | textured cave wall, stalactites, animated campfire; caveman in a leopard tunic |
+| `cinema` | painted sets with light, fog and film grain |
+| `stroll` | flat drawn places that scroll past while the characters walk |
 
 The `pop` theme has a decor per scene: `"decor": "office"`.
 
@@ -114,7 +116,28 @@ In the `cinema` theme, a scene can have a `backdrop`: a sentence in English that
 a free online service and kept in `backdrops/`, or the file name of your own picture. Without it, or offline, the
 `decor` is used in the dark.
 
-Other themes ignore `decor` and `backdrop`, so one file renders in every theme: `mimo render my-video --theme chalk` writes
+### The stroll theme
+
+The characters walk on the spot and the place moves: the far layers slowly, the near ones faster. A scene can have:
+
+| key | values | meaning |
+|---|---|---|
+| `decor` | `street`, `station`, `forest`, `seaside`, `hall` | the place; a tram, a train or a boat passes by |
+| `travel` | `walk`, `run`, `still` | how the characters move; by default they walk, unless an action needs their legs |
+| `light` | `cool`, `warm`, `night` | the colours; the next scenes keep them |
+| `shot` | `wide`, `close` | `close` shows the first actor and what it holds, in front of a plain background |
+
+```json
+{"at": "sun", "who": "fx", "do": "light", "light": "warm"}
+```
+
+changes the light on a word, like a wash of watercolour. When two scenes follow each other in the same place, the walk
+goes on where it was. Poses keep the face and the arms; the legs walk. What stands on the floor (an object lower than
+y = 1100) moves away with it. The poses `phone` and `phone_worried` and the effect `alerts` (notifications that pop up
+around a hand) work in every theme.
+
+Every theme accepts every decor and draws the closest one it has. Other themes ignore `backdrop`, `travel`, `light` and
+`shot`, so one file renders in every theme: `mimo render my-video --theme chalk` writes
 `my-video-chalk.mp4`. The old codes `a1`, `b1`, `a2`, `a3` still work.
 
 ## Actors

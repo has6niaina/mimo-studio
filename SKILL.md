@@ -1,6 +1,6 @@
 ---
 name: mimo-studio
-description: Makes vertical 9:16 stick-figure explainer videos for TikTok, Reels and Shorts, free and local, with Mimo Studio - neural voice in 25+ languages (English, Spanish, French, Portuguese, Arabic, Hindi, Chinese ...), word-by-word captions, sound effects, 5 themes (cinema with painted sets, pop colour with decors, chalk, ink, cave) and a cast of characters, including your own drawn or picture characters. Use when someone asks for a stick-figure, stickman or "Mimo" video, or a short explainer video, about a topic, a text or a script.
+description: Makes vertical 9:16 stick-figure explainer videos for TikTok, Reels and Shorts, free and local, with Mimo Studio - neural voice in 25+ languages (English, Spanish, French, Portuguese, Arabic, Hindi, Chinese ...), word-by-word captions, sound effects, 6 themes (cinema with painted sets, stroll with scrolling places, pop colour with decors, chalk, ink, cave) and a cast of characters, including your own drawn or picture characters. Use when someone asks for a stick-figure, stickman or "Mimo" video, or a short explainer video, about a topic, a text or a script.
 ---
 
 # Mimo Studio

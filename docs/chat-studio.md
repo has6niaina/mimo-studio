@@ -62,7 +62,15 @@ official way for another program to do that last step.
   your credits**, so it is off by default, and the price is shown before you turn it on.
 - Without internet, a drawn set replaces the painting.
 
-The other styles (`pop`, `chalk`, `ink`, `cave`) need no picture and are ready sooner.
+## The Stroll style
+
+![The five places of the Stroll style](images/stroll.jpg)
+
+`stroll` is for everyday stories: the characters walk and a street, a station, a forest, the seaside or a hall scrolls
+past them. The light turns warm or dark on a word of the story, and a close shot can show a face. Everything is drawn on
+your computer, without internet except for the voice.
+
+The other styles (`pop`, `chalk`, `ink`, `cave`) need no picture either and are ready sooner than Cinema.
 
 ## From your phone or another computer
 

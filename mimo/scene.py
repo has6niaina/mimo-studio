@@ -11,7 +11,7 @@ import math
 import zlib
 from functools import lru_cache
 
-from mimo import cartoon, effects, figure, poses, props, rig
+from mimo import cartoon, effects, figure, poses, props, rig, stroll
 from mimo.easing import by_name, ease, ease_bounce, ease_in, ease_out, lerp, lerp_pt, progress
 from mimo.pen import Pen
 from mimo.text import paste_text
@@ -25,7 +25,7 @@ DEFAULT_DURATION = dict(
     pop=0.35, drop=0.4, move=0.6, rotate=0.4, scale=0.4, vanish=0.3, erase=0.5, count=0.8, zoom=0.8, face=0.0,
     show=0.0, hide=0.0, attach=0.0, detach=0.0, color=0.0, look=0.3, text=0.0, emote=1.4, nod=0.6,
     headshake=0.8, dance=2.0, celebrate=1.0, fall=0.7, get_up=0.6, bow=1.0, pulse=0.8, spin=1.0, wiggle=0.6,
-    float=FOREVER, bounce=0.6, follow=None, punch=0.35,
+    float=FOREVER, bounce=0.6, follow=None, punch=0.35, light=stroll.WASH,
 )  # fmt: skip
 DEFAULT_DURATION.update({kind: d for kind, (d, _count) in effects.PARTICLE_DEFAULTS.items()})
 
@@ -43,9 +43,26 @@ AUTO_SFX = dict(
     confetti=("maximize_006.ogg", 0.0, 0.4),
     sparkles=("glass_001.ogg", 0.0, 0.35),
     coins=("confirmation_003.ogg", 0.3, 0.35),
+    alerts=("pluck_002.ogg", 0.0, 0.4),
     hearts=("pluck_002.ogg", 0.0, 0.35),
 )
 EMOTE_SFX = {"?": "question_001.ogg", "!": "select_001.ogg", "idea": "glass_002.ogg", "heart": "pluck_002.ogg"}
+
+# What cannot be done while walking: these scenes stay where they are unless they say otherwise.
+STANDING = {"walk", "run", "fall", "get_up", "dance", "bow"}
+# Free places of the picture in a close shot, for a face looking to the right.
+FACE_SPOTS = (
+    (930, 500),
+    (800, 300),
+    (985, 760),
+    (430, 190),
+    (1000, 230),
+    (620, 170),
+    (840, 130),
+    (250, 280),
+    (960, 930),
+)
+PICK_UP = 0.7  # seconds to start or stop walking when the place stays the same
 
 _POSITION_KEYS = ("type", "x", "y", "angle", "scale", "front")
 
@@ -76,6 +93,7 @@ class Scene:
         self.speech = speech or (lambda t: 0.0)
         self.cast = cast or {}
         self._looks: dict = {}
+        self._framing = None
         cam = spec.get("camera", {})
         center = cam.get("center", [540, 960])
         self.cam0 = (center[0], center[1], cam.get("zoom", 1.0))
@@ -98,6 +116,81 @@ class Scene:
             if action.get("who") not in known:
                 raise SystemExit(f"scenes[{index}]: action for unknown {action.get('who')!r} (known: {sorted(known)})")
         self.particles = self._particles()
+        self.close = bool(self.theme.scrolls and spec.get("shot") == "close" and self.actors)
+        self.speed = stroll.SPEEDS[self._travel()]
+        self.speed_before, self.scrolled = self.speed, 0.0  # see follow()
+        self.first_light = spec.get("light") or ("night" if spec.get("decor") == "night" else "cool")
+
+    # ------------------------------------------------------------------ a place that moves (stroll theme)
+
+    def _travel(self) -> str:
+        if not self.theme.scrolls:
+            return "still"
+        standing = any(a["who"] in self.actors and a["do"] in STANDING for a in self.actions)
+        return self.spec.get("travel") or ("still" if standing or not self.actors else "walk")
+
+    def follow(self, previous: Scene) -> None:
+        """Carry on from the scene before: same light, and the walk continues when the place is the same."""
+        if not self.theme.scrolls:
+            return
+        if not self.spec.get("light") and self.spec.get("decor") != "night":
+            self.first_light = previous.light(self.start)[1]
+        if self.theme.decor_name == previous.theme.decor_name:
+            self.scrolled = previous.scroll(self.start)
+            self.speed_before = previous.speed
+
+    def pace(self, t: float) -> float:
+        """How fast the characters walk through the place, in pixels per second."""
+        return lerp(self.speed_before, self.speed, ease(progress(t, self.start, self.start + PICK_UP)))
+
+    def scroll(self, t: float) -> float:
+        """How far the place has moved: the sum of :meth:`pace` since the start."""
+        age = max(0.0, t - self.start)
+        u = min(1.0, age / PICK_UP)
+        change = PICK_UP * (u**3 - u**4 / 2) + max(0.0, age - PICK_UP)
+        return self.scrolled + self.speed_before * age + (self.speed - self.speed_before) * change
+
+    def light(self, t: float) -> tuple[str, str, float]:
+        """(light before, light now, how far the change is) at time ``t``."""
+        before, now, u = self.first_light, self.first_light, 1.0
+        for a in self.acts("fx", t):
+            if a["do"] == "light" and a.get("light") in stroll.LIGHTS:
+                before, now, u = now, a["light"], progress(t, a["_t"], a["_t"] + _duration(a))
+        return before, now, u
+
+    def _cruise(self, name: str, st: dict, t: float) -> None:
+        """Walk on the spot while the place moves; the pose keeps the face, and the arms when it uses them."""
+        pace = self.pace(t)
+        weight = min(1.0, pace / stroll.SPEEDS["walk"]) * (not st["busy"]) * (1 - min(1.0, abs(st["tilt"])))
+        if weight <= 0:
+            return
+        p, size, legs = st["pose"], st["S"], self.look_of(name).get("leg_k", 1.0)
+        running = progress(pace, stroll.SPEEDS["walk"], stroll.SPEEDS["run"])
+        way = self.scroll(t) + st["x"] - self.actors[name].get("x", 540)
+        phase = way / (0.94 * lerp(1.0, 1.45, running) * legs * size) * math.pi + _seed(name) % 7
+        step = rig.walk_pose(phase, base=p, amp=lerp(0.45, 0.62, running))
+        for arm, elbow in (("a1", "e1"), ("a2", "e2")):
+            used = abs(p[arm] - rig.NEUTRAL[arm]) + abs(p[elbow] - rig.NEUTRAL[elbow])
+            free = max(0.0, 1 - used / 0.5)
+            step[arm], step[elbow] = lerp(p[arm], step[arm], free), lerp(p[elbow], step[elbow], free)
+        step["lean"] = p["lean"] + 0.2 * running
+        if any(other.get("x", 540) < st["x"] - 60 for n, other in self.actors.items() if n != name):
+            step["turn"] = -2.0  # the one in front looks back at the others
+        st["pose"], st["facing"] = rig.blend(p, step, weight), 1
+        st["lift"] += lerp(5, 13, running) * abs(math.sin(phase)) * weight
+
+    def _close_up(self) -> tuple[float, float, float]:
+        """The camera of a close shot: as near as possible with the head and the hands of the first actor inside."""
+        name = next(iter(self.actors))
+        joints = self.actor_joints(name, self.start)
+        size = self.actor_state(name, self.start)["S"]
+        x, y = joints["head"]
+        radius = rig.HEAD_R * self.look_of(name).get("head_k", 1.0) * size
+        hold = 0.25 * size  # room for what a hand holds
+        left = min(x - radius, *(joints[h][0] - hold for h in ("hand1", "hand2")))
+        right = max(x + radius, *(joints[h][0] + hold for h in ("hand1", "hand2")))
+        zoom = min(330 / radius, 1040 / (right - left))
+        return (left + right) / 2, y + 190 / zoom, zoom
 
     def _time(self, anchor, after, where):
         try:
@@ -113,12 +206,19 @@ class Scene:
 
     def camera(self, t: float):
         cx, cy, zoom = self.cam0
+        if self.close:
+            if self._framing is None:
+                self._framing = self._close_up()
+            cx, cy, zoom = self._framing
+            zoom *= 1 + 0.012 * min(8.0, max(0.0, t - self.start))
         dx = dy = 0.0
         punch = 1.0
         for a in self.acts("camera", t):
             d = _duration(a, 0.6)
             r = progress(t, a["_t"], a["_t"] + d)
             u = _ease(a)(r)
+            if self.close and a["do"] in ("zoom", "follow"):
+                continue
             if a["do"] == "zoom":
                 c = a.get("center", [cx, cy])
                 cx, cy, zoom = lerp(cx, c[0], u), lerp(cy, c[1], u), lerp(zoom, a.get("zoom", zoom), u)
@@ -231,7 +331,13 @@ class Scene:
                 st["attach"] = None
             elif kind in ("show", "hide"):
                 st["reveal"] = 1.0 if kind == "show" else 0.0
+        if (self.speed or self.speed_before) and not st["attach"] and st["y"] > self._floor() - 150:
+            first = next((a["_t"] for a in self.actions if a["who"] == name), self.start)
+            st["dx"] -= self.scroll(max(t, first)) - self.scroll(first)  # what stands on the floor moves with it
         return st
+
+    def _floor(self) -> float:
+        return self.ground or 1250
 
     def _follow_path(self, st, a, t):
         """Move an object along the path of another object (chart, mountain, line)."""
@@ -307,6 +413,7 @@ class Scene:
             lift=0.0,
             tilt=0.0,
             emotes=[],
+            busy=False,  # jumping or dancing: the legs are not free to walk
         )
         mouth_busy = False
         for a in self.acts(name, t):
@@ -372,6 +479,8 @@ class Scene:
                 st["tilt"] = lerp(st["tilt"], 0.0, _ease(a)(r))
             elif kind in ("show", "hide"):
                 st["visible"] = kind == "show"
+        if self.speed or self.speed_before:
+            self._cruise(name, st, t)
         self._alive(name, st, t, mouth_busy)
         return st
 
@@ -404,7 +513,7 @@ class Scene:
             h2=-0.15 + 0.25 * max(0.0, -math.sin(beat)), k2=0.5 * max(0.0, -math.sin(beat)), mouth=0.9, open=0.25,
             look=0.2, eyes="closed", hand1="open", hand2="open",
         )  # fmt: skip
-        st["pose"] = rig.blend(st["pose"], groove, weight)
+        st["pose"], st["busy"] = rig.blend(st["pose"], groove, weight), True
         st["lift"] += 16 * abs(math.sin(beat)) * weight
 
     def _walk(self, st, a, t, kind, start, size):
@@ -433,7 +542,7 @@ class Scene:
             travelled = abs(to - x0) * u
             if "ground" in a:
                 st["ground"] = lerp(st["ground"], a["ground"], u)
-        if 0 < r < 1:
+        if 0 < r < 1 and not self.speed:
             base = st["pose"]
             if kind == "run":
                 base = dict(base, lean=0.22)
@@ -466,6 +575,7 @@ class Scene:
             end = leap if victory else base
             p = rig.blend(rig.blend(base, crouch, 0.6), end, ease(progress(r, 0.8, 1.0)))
         st["pose"] = p if r < 1 else (leap if victory else base)
+        st["busy"] = st["busy"] or 0 < r < 1
         if 0 < r < 1:  # squash before take-off and on landing, stretch in the air
             if r < 0.2:
                 squash = 0.35 * math.sin(math.pi * r / 0.2)
@@ -488,6 +598,8 @@ class Scene:
         for a in self.actions:
             kind, t0 = a["do"], a["_t"]
             seed = self.index * 1000 + a["_i"]
+            if kind == "light":
+                continue
             if a["who"] == "fx":
                 default_d, default_n = effects.PARTICLE_DEFAULTS.get(kind, (1.0, 10))
                 out.append(
@@ -512,6 +624,8 @@ class Scene:
         st = self.actor_state(fx["actor"], fx["t0"])
         look = self.look_of(fx["actor"])
         j = rig.place(st["pose"], st["S"], st["x"] + st["dx"], st["ground"] - st["lift"], st["facing"], look)
+        if fx["kind"] == "alerts":  # they come from what the character holds
+            return j["hand1"]
         if fx["anchor"] == "feet":
             return st["x"], st["ground"]
         if fx["anchor"] == "body":
@@ -523,6 +637,7 @@ class Scene:
     def draw(self, img, t: float):
         pen = Pen(img, boil_seed=int(t * 8) * 0.7, cam=self.camera(t))  # lines "boil" 8 times a second
         theme = self.theme
+        theme.stage(img, self, t)
         if self.ground:
             theme.ground(pen, self.ground, t)
             theme.decor(pen, t, self.ground)
@@ -539,8 +654,14 @@ class Scene:
                 who, limb, off = st["attach"]
                 st["x"], st["y"] = joints[who][limb][0] + off[0], joints[who][limb][1] + off[1]
         front = [n for n in self.objects if self.objects[n].get("front") or objects[n]["attach"]]
+        hidden = set()
+        if self.close:  # only the first actor and what it holds
+            star = next(iter(actors))
+            hidden = {n for n, st in objects.items() if not st["attach"] or st["attach"][0] != star}
+            for n, st in actors.items():
+                st["visible"] = st["visible"] and n == star
         for i, name in enumerate(self.objects):
-            if name not in front:
+            if name not in front and name not in hidden:
                 self.draw_object(pen, img, name, objects[name], t, i)
         layer = theme.layer()
         actor_pen = pen if layer is None else Pen(layer, boil_seed=pen.boil, cam=pen.cam)
@@ -550,7 +671,7 @@ class Scene:
             if st["visible"]:
                 if self.look_of(name).get("shadow"):
                     x = st["x"] + st["dx"]
-                    cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow_color,
+                    cartoon.draw_shadow(pen, x, st["ground"], st["S"], st["lift"], theme.shadow(self, t),
                                         0.5 if self.look_of(name).get("doodle") else 0.8)  # fmt: skip
                 pose = dict(st["pose"], marks="") if st["emotes"] else st["pose"]  # one sign at a time
                 figure.draw(
@@ -561,17 +682,27 @@ class Scene:
         if layer is not None:
             theme.outline(img, layer)
         for i, name in enumerate(self.objects):
-            if name in front:
+            if name in front and name not in hidden:
                 self.draw_object(pen, img, name, objects[name], t, i)
         self._draw_effects(pen, img, t, actors, joints)
+        theme.pass_by(img, self, t)
         theme.finish(img, t)
+
+    def _around_face(self, t: float):
+        """Where notifications appear in a close shot, and their size: above and in front of the face."""
+        cx, cy, zoom = self.camera(t)
+        side = 1 if cx > self.actor_state(next(iter(self.actors)), t)["x"] else -1
+        return [(cx + side * (x - 540) / zoom, cy + (y - 960) / zoom) for x, y in FACE_SPOTS], 2.3 / zoom
 
     def _draw_effects(self, pen, img, t, actors, joints):
         palette, ink = self.theme.stroke, self.theme.stroke["ink"]
         for fx in self.particles:
             if fx["t0"] <= t <= fx["t0"] + fx["d"]:
                 x, y = self._particle_origin(fx)
-                effects.draw_particles(pen, fx["kind"], t - fx["t0"], fx["d"], x, y, fx["n"], fx["seed"], palette, ink)
+                spots, k = self._around_face(t) if self.close else (None, 1.0)
+                effects.draw_particles(
+                    pen, fx["kind"], t - fx["t0"], fx["d"], x, y, fx["n"], fx["seed"], palette, ink, spots, k
+                )
 
         def put_text(text, x, y, size, colour):
             sx, sy = pen.xf(x, y)

@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 from mimo.pen import SS
-from mimo.themes import BACKDROPS, THEMES, H, Pop, W, unknown_decor
+from mimo.themes import BACKDROPS, SCROLLING, THEMES, H, Pop, W, unknown_decor
 
 SIZE = (W * SS, H * SS)
 KEY = (255, 0, 255)  # empty parts of the actors' canvas
@@ -135,7 +135,7 @@ class Cinema(Pop):
     move = ""
 
     def variant(self, decor):
-        decor = decor or "city"
+        decor = SCROLLING.get(decor, decor) or "city"
         if decor not in BACKDROPS:
             raise SystemExit(unknown_decor(decor))
         theme = Cinema()

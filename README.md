@@ -8,11 +8,13 @@ You write a short script and a `scene.json` that says what happens on which word
 the text with a free neural voice, adds word-by-word captions and sound effects, and writes a vertical MP4
 (1080 × 1920, 30 fps, loudness ready for phones). No account, no subscription, no upload.
 
-![The same scene in the five themes](docs/images/themes.jpg)
+![The same scene in five of the themes](docs/images/themes.jpg)
+
+![The five places of the stroll theme, in three lights](docs/images/stroll.jpg)
 
 - **Just chat**: `mimo studio` opens a chat in your browser. Pick your characters, tell your idea, get the video, ask
   for changes. Use your own Claude plan, Gemini, a local AI, or a free one without an account.
-- **5 themes**: `cinema` (painted sets, light and fog), `pop` (flat colour, 7 decors), `chalk` (black board), `ink`
+- **6 themes**: `cinema` (painted sets, light and fog), `stroll` (places that scroll past while they walk), `pop` (flat colour, 7 decors), `chalk` (black board), `ink`
   (minimal paper), `cave` (prehistoric).
 - **25+ languages with default voices**, and every one of the 300+ Edge TTS voices: English, Spanish, French,
   Portuguese, German, Arabic, Hindi, Chinese, Japanese, Russian ... Captions follow each language's rules,

@@ -284,7 +284,9 @@ def _get(url, body=None, headers=None):
 def test_page_routes(page, chat):
     assert b'id="talk"' in _get(page + "/")[1] and b"Mimo" in _get(page + "/advanced")[1]
     start = json.loads(_get(page + "/api/start")[1])
-    assert start["looks"][0] == "cinema" and {c["name"] for c in start["cast"]} == set(characters.builtin_names())
+    assert start["looks"][:2] == ["cinema", "stroll"] and {c["name"] for c in start["cast"]} == set(
+        characters.builtin_names()
+    )
     assert _get(page + "/portrait/zak.png")[1].startswith(b"\x89PNG") and _get(page + "/portrait/x.png")[0] == 404
     chat.answers.append({"say": "Here", "scene": SLOPPY})
     status, body = _get(page + "/api/send", {"text": "trains", "prefs": {**PREFS, "seconds": 999, "brain": "x"}})

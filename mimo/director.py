@@ -27,6 +27,7 @@ from mimo import (
     painters,
     repair,
     schema,
+    stroll,
     themes,
     uploads,
 )  # fmt: skip
@@ -106,6 +107,65 @@ TALKING = {
     ],
 }
 
+# The same for the stroll theme: the place scrolls, one close shot, and the light turns with the story.
+WALKING_TALK = [
+    {"who": "narrator", "text": "One notification. Then ten."},
+    {"who": "zak", "text": "It must be urgent. It is always urgent!"},
+    {"who": "narrator", "text": "So he walks, and he sees nothing."},
+    {"who": "maya", "text": "Zak! Look up, the sun is out."},
+    {"who": "zak", "text": "Oh. How long has it been there?"},
+]
+WALKING = {
+    "title": "Look up",
+    "language": "en",
+    "theme": "stroll",
+    "music": {"mood": "calm"},
+    "text": " ".join(line["text"] for line in WALKING_TALK),
+    "scenes": [
+        {
+            "start": 0,
+            "decor": "street",
+            "travel": "walk",
+            "light": "cool",
+            "actors": {"zak": {"character": "zak", "x": 480, "pose": "phone"}},
+            "objects": {"phone": {"type": "phone", "scale": 0.42, "angle": 14}},
+            "actions": [
+                {"at": 0, "who": "phone", "do": "attach", "actor": "zak", "limb": "hand1", "offset": [14, -26]},
+                {"at": "notification", "who": "fx", "do": "alerts", "actor": "zak", "count": 2, "duration": 2},
+                {"at": "ten", "who": "fx", "do": "alerts", "actor": "zak", "count": 9, "duration": 3},
+                {"at": "urgent", "who": "zak", "do": "pose", "pose": "phone_worried"},
+            ],
+        },
+        {
+            "start": "So",
+            "decor": "street",
+            "travel": "walk",
+            "shot": "close",
+            "actors": {"zak": {"character": "zak", "x": 480, "pose": "phone_worried"}},
+            "objects": {"phone": {"type": "phone", "scale": 0.42, "angle": 14}},
+            "actions": [
+                {"at": "So", "who": "phone", "do": "attach", "actor": "zak", "limb": "hand1", "offset": [14, -26]},
+                {"at": "walks", "who": "fx", "do": "alerts", "actor": "zak", "count": 9, "duration": 3},
+            ],
+        },
+        {
+            "start": "Zak",
+            "decor": "street",
+            "travel": "still",
+            "actors": {
+                "maya": {"character": "maya", "x": 300, "facing": 1},
+                "zak": {"character": "zak", "x": 760, "facing": -1},
+            },
+            "actions": [
+                {"at": "Zak", "who": "maya", "do": "wave"},
+                {"at": "sun", "who": "fx", "do": "light", "light": "warm"},
+                {"at": "sun", "who": "maya", "do": "pose", "pose": "point_up"},
+                {"at": "Oh", "who": "zak", "do": "pose", "pose": "surprised"},
+            ],
+        },
+    ],
+}
+
 MAX_LOG = 12
 MAX_PICTURES = 8
 
@@ -153,8 +213,14 @@ def system_prompt(prefs: dict) -> str:
             '- Every scene needs its "backdrop" sentence in English, and "music": {"mood": ...}. Use 1 to 3'
             " different places in the whole video: scenes in the same place repeat exactly the same sentence."
         )
+    elif theme == "stroll":
+        chosen.append(
+            f'- Every scene needs its "decor" ({", ".join(stroll.SETS)}) and its "travel" ("walk" in most scenes). Give'
+            ' the first scene a "light", and change it once with a "light" effect on the word where the story turns.'
+            ' One short scene in the middle can be a "shot": "close". Write "music": {"mood": ...}. No "backdrop".'
+        )
     narrated = nobody or prefs.get("voice") in ("male", "female")
-    example = json.dumps(guide.EXAMPLE if narrated else dict(TALKING, theme=theme), ensure_ascii=False)
+    example = json.dumps(_example(theme, narrated), ensure_ascii=False)
     return "\n\n".join(
         [
             PERSONA,
@@ -164,6 +230,16 @@ def system_prompt(prefs: dict) -> str:
             f"Example of a scene file (write your own story, never this one):\n{example}",
         ]
     )
+
+
+def _example(theme: str, narrated: bool) -> dict:
+    if theme == "stroll":
+        # "dialogue" takes the place of "text", before the scenes: the AIs copy the order of the example.
+        return WALKING if narrated else {
+            ("dialogue" if key == "text" else key): (WALKING_TALK if key == "text" else value)
+            for key, value in WALKING.items()
+        }  # fmt: skip
+    return guide.EXAMPLE if narrated else dict(TALKING, theme=theme)
 
 
 def _describe(name: str) -> str:
@@ -484,4 +560,5 @@ class Director:
 
 def looks() -> list[str]:
     """The themes, the one the chat uses by default first."""
-    return ["cinema", *(name for name in themes.THEMES if name != "cinema")]
+    first = ["cinema", "stroll"]
+    return first + [name for name in themes.THEMES if name not in first]
