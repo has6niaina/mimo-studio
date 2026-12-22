@@ -79,7 +79,7 @@
       <p>Mimo Studio writes the dialogue, draws the characters, gives each one a voice and adds the captions. You get a vertical video for TikTok, Reels or Shorts.</p>
       <div class="actions">
         <a class="button main" href="#install">Install it free</a>
-        <a class="button" id="live" href="https://powered-looked-brake-housewives.trycloudflare.com" hidden>Open my studio</a>
+        <a class="button" id="live" href="studio/" hidden>Open my studio</a>
       </div>
       <p class="note">Open source, and it runs on your own computer.<span id="live-note" hidden> “Open my studio” is private and asks for an access code.</span></p>
     </div>
@@ -153,10 +153,11 @@ python3 install.py
 
 <footer class="wrap">Mimo Studio is made by <a href="https://github.com/has6niaina">has6niaina</a>. <a href="https://github.com/has6niaina/mimo-studio/blob/main/LICENSE">MIT license</a>, <a href="https://github.com/has6niaina/mimo-studio/blob/main/CREDITS.md">credits</a>.</footer>
 
+<script src="site/studio.js"></script>
 <script>
   // The live studio runs on a personal computer: show its button only while it answers.
   const live = document.getElementById("live");
-  fetch(live.href, { mode: "no-cors", signal: AbortSignal.timeout(8000) })
+  studioAnswers()
     .then(() => { live.hidden = false; document.getElementById("live-note").hidden = false; })
     .catch(() => {});
 </script>

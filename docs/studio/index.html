@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mimo Studio: open the studio</title>
+<link rel="icon" href="../site/mimo.webp">
+<style>
+  @font-face { font-family: "Comic Neue"; src: url("../site/ComicNeue-Bold.ttf"); font-weight: 700; font-display: swap; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; text-align: center;
+    background: #e8ecf4; color: #1b1f2a; font: 400 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1, a { font-family: "Comic Neue", "Chalkboard SE", "Comic Sans MS", cursive; font-weight: 700; }
+  h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.12; text-wrap: balance; }
+  p { max-width: 42ch; color: #4d566b; }
+  a { padding: .75rem 1.3rem; border: 3px solid #1b1f2a; border-radius: 14px 18px 13px 19px; background: #ffbe2e; color: inherit; text-decoration: none; }
+  a:focus-visible { outline: 3px solid #d92b45; outline-offset: 3px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<img src="../site/mimo.webp" alt="" width="150">
+<h1 id="title" aria-live="polite">Opening the studio…</h1>
+<p id="text">It runs on a personal computer, so it can take a few seconds.</p>
+<a id="back" href="../" hidden>Discover Mimo Studio</a>
+<script src="../site/studio.js"></script>
+<script>
+  studioAnswers().then(() => location.replace(STUDIO)).catch(() => {
+    document.getElementById("title").textContent = "The studio is closed right now";
+    document.getElementById("text").textContent = "The computer it runs on is off or offline. Try again later.";
+    document.getElementById("back").hidden = false;
+  });
+</script>
+</body>
+</html>
